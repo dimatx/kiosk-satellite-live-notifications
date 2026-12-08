@@ -1,0 +1,64 @@
+{
+  "type": "row",
+  "fill": true,
+  "gap": "=size.gap",
+  "tap": {"action": "none"},
+  "hold": {"action": "none"},
+  "double_tap": {"action": "none"},
+  "children": [
+    {
+      "type": "box",
+      "width": "=size.disc",
+      "height": "=size.disc",
+      "radius": "=size.disc",
+      "fill": "skin.box",
+      "align": "center",
+      "child": {
+        "type": "icon",
+        "icon": "=data.notification.icon ?? 'mdi:bell-outline'",
+        "size": "=size.name * 1.4",
+        "color": "=data.notification.active ? skin.primary : skin.muted"
+      }
+    },
+    {
+      "type": "column",
+      "flex": 1,
+      "fill": true,
+      "align": "start",
+      "justify": "center",
+      "gap": 4,
+      "children": [
+        {
+          "type": "text",
+          "text": "=data.notification.label ?? 'Live notifications'",
+          "size": "=size.name",
+          "color": "skin.muted",
+          "max_lines": 1
+        },
+        {
+          "type": "text",
+          "text": "=data.notification.value ?? 'Enable dashboard card in plugin settings'",
+          "size": "=size.state",
+          "weight": "semibold",
+          "color": "skin.text",
+          "max_lines": 1
+        },
+        {
+          "type": "progress",
+          "visible": "=data.notification.active && data.notification.progress != null",
+          "value": "=data.notification.progress ?? 0",
+          "height": 4,
+          "color": "skin.primary",
+          "track": "skin.fill"
+        }
+      ]
+    },
+    {
+      "type": "icon",
+      "visible": "=data.notification.live",
+      "icon": "mdi:circle-small",
+      "size": "=size.name",
+      "color": "skin.primary"
+    }
+  ]
+}

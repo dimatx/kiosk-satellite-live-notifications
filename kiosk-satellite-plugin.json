@@ -5,33 +5,51 @@
   "name": "Live notifications",
   "version": "0.1.8",
   "icon": "icon.png",
-  "minAppVersion": "2026.10.42",
+  "minAppVersion": "2026.12.3",
   "minAndroidSdk": 26,
   "entryClass": "com.shymoose.livenotifications.LiveNotificationsPlugin",
-  "description": "A rotating Home Assistant live-status bar for your dashboard, screensaver, or both. Native KS styling, manual placement, and a sample preview.",
+  "description": "One Home Assistant notification at a time, as a native-dashboard card or floating overlay. Shared sources, configurable rotation, and passive KS styling.",
   "author": "dimatx",
   "license": "Apache-2.0",
-  "capabilities": ["overlay", "host.read"],
+  "capabilities": ["overlay", "host.read", "dashboard.card"],
+  "dashboard": {
+    "cards": [
+      {
+        "key": "live-notification",
+        "name": "Live notifications",
+        "description": "One eligible notification at a time, from this plugin's notification list.",
+        "icon": "mdi:bell-outline",
+        "group": "information",
+        "template": "cards/live-notification.json",
+        "size": {"columns": 6, "rows": 2}
+      }
+    ]
+  },
   "settings": [
     {
-      "key": "enabled", "title": "Show live notifications", "type": "boolean",
+      "key": "enabled", "title": "Show overlay", "type": "boolean",
       "default": true, "group": "User interface",
-      "description": "Enable live notifications in the display scope below. Turning this off hides all live notifications; sample preview is separate."
+      "description": "Show the floating notification chip in the scope below. Turning this off also stops overlay preview; dashboard cards work independently."
+    },
+    {
+      "key": "cardEnabled", "title": "Enable dashboard card", "type": "boolean",
+      "default": false, "group": "User interface",
+      "description": "Feed native dashboard cards from the same notification list and reading interval, independently of the overlay. Reads sources while the logical screen is on, even off-page. Leave off if no cards are in use."
     },
     {
       "key": "displayScope", "title": "Show on", "type": "select", "default": "Always",
       "options": ["Always", "Screensaver only", "Dashboard only"], "group": "User interface",
-      "description": "Always shows on the dashboard and screensaver. Dashboard only excludes the screensaver and stays below KS menus and other native screens. Does not change screensaver settings."
+      "description": "Overlay only. Always shows on the dashboard and screensaver. Dashboard only excludes the screensaver and stays below KS menus and other native screens. Does not change screensaver settings."
     },
     {
       "key": "style", "title": "Style", "type": "select", "default": "Native",
       "options": ["Native", "Glass"], "group": "User interface",
-      "description": "Native follows Kiosk Satellite's theme, like Navbar and Action Bar. Glass uses the translucent dark chip with light text. Placement and size stay the same."
+      "description": "Overlay only. Native follows Kiosk Satellite's theme, like Navbar and Action Bar. Glass uses the translucent dark chip with light text. Dashboard cards follow their dashboard skin."
     },
     {
       "key": "textScale", "title": "Text and icon size", "type": "number", "default": 100,
       "min": 80, "max": 180, "step": 5, "unit": "%", "group": "User interface",
-      "description": "At a Glance title/status proportions. To match it manually, use the same percentage as its Row scaling. This does not read or change stock settings."
+      "description": "Overlay only, using At a Glance title/status proportions. To match it manually, use the same percentage as its Row scaling. This does not read or change stock settings."
     },
     {
       "key": "entries", "title": "Notifications", "type": "list", "default": [],
@@ -48,7 +66,7 @@
          "description": "Choose separate sources for status text, icon or visibility. Leave any source blank to use the primary entity. Turn off to use the primary entity for all three."},
         {"key": "valueEntity", "title": "Status text source", "type": "entity",
          "visibleWhen": {"key": "advanced", "equals": true},
-         "description": "Changes the text shown in the chip, not when it appears. Leave blank to use the primary entity."},
+         "description": "Changes the notification's text, not when it appears. Leave blank to use the primary entity."},
         {"key": "valueAttribute", "title": "Status text attribute", "type": "string",
          "visibleWhen": {"key": "advanced", "equals": true},
          "description": "Leave blank to show the status text source's state. To show one of that entity's attributes instead, enter its name, such as remaining if your entity provides it."},
@@ -80,7 +98,7 @@
          "visibleWhen": {"key": "progressMode", "notEquals": "Off"},
          "description": "Turn off to let a valid bar replace matching percentage digits. Other status text stays; percentage text is retained if no valid bar is shown."},
         {"key": "liveIndicator", "title": "Live indicator", "type": "boolean", "default": false,
-         "description": "A small, softly pulsing light while this notification's sources are available. Motion set to None keeps the light still. The entity icon stays still."}
+         "description": "A small light while this notification's sources are available. It softly pulses in the overlay unless Motion is None, and stays static in dashboard cards. The entity icon stays still."}
       ]
     },
     {
@@ -90,12 +108,13 @@
     },
     {
       "key": "dwell", "title": "Time per notification", "type": "number", "default": 10,
-      "min": 3, "max": 120, "step": 1, "unit": "s", "group": "Rotation"
+      "min": 3, "max": 120, "step": 1, "unit": "s", "group": "Rotation",
+      "description": "Shared reading time for live overlay and dashboard cards."
     },
     {
       "key": "motion", "title": "Motion", "type": "select", "default": "Roller",
       "options": ["Roller", "None"], "group": "Rotation",
-      "description": "Roller animates transitions with a clipped 580 ms cylinder roll and lets enabled live indicators pulse. None disables both animations; the light stays static. Android's disabled animations are respected too."
+      "description": "Overlay only. Roller uses a clipped 580 ms cylinder roll and lets enabled live indicators pulse. None disables both animations; the light stays static. Android's disabled animations are respected too."
     },
     {
       "key": "anchor", "title": "Anchor", "type": "select", "default": "Bottom",
@@ -129,7 +148,7 @@
     {
       "key": "preview", "title": "Preview sample notifications", "type": "boolean",
       "default": false, "group": "Placement",
-      "description": "Cycles labeled sample data, even with no configured entities. Stops when turned off, settings close, the screen turns off, full-screen Now Playing is reported, or after two minutes. Does not start or replace a screensaver."
+      "description": "Overlay samples only, never card data; Show overlay must be on. Stops when switched off, settings close, the screen turns off, full-screen Now Playing is reported, or after two minutes. Does not start or replace a screensaver."
     }
   ],
   "commands": []

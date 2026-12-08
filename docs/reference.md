@@ -11,7 +11,7 @@ and development checks.
 2. Leave **Use different sources** off. Choose **Show when**: `Available` shows
    while all required data is usable. Exact state comparisons or numeric thresholds
    can restrict visibility.
-3. Under **User interface**, leave **Show live notifications** on and choose
+3. Under **User interface**, leave **Show overlay** on and choose
    **Show on**: **Always**, **Screensaver only**, or **Dashboard only**.
    The default is **Always**. **Style > Native** uses KS's own card and theme.
 4. Under **Placement**, enable **Preview sample notifications** and adjust the anchor,
@@ -27,16 +27,60 @@ Older hosts ignore the opt-in flag and keep their usual row editor.
 
 Preview works without configured entities or matching conditions. It cycles sample
 notifications at the selected dwell interval and stops when switched off, settings
-close, the screen turns off, the plugin stops, or two minutes elapse. A saved preview
+close, **Show overlay** is turned off, the screen turns off, the plugin stops,
+or two minutes elapse. A saved preview
 never resumes after restart. One sample includes a progress bar so you can check
 its appearance too. Full-screen Now Playing also stops preview when the host
 reports it. Preview does not wake the display or start a screensaver.
+
+## Native-dashboard card
+
+The card-capable package requires **KS 2026.12.3+**. This is a manifest capability
+boundary: older hosts reject `dashboard.card`, even if the setting is off.
+Use release **0.1.8** for overlay-only installations on KS 2026.10.42 through
+2026.12.2. Existing overlay settings keep their saved keys/defaults when upgrading;
+the new card feed is explicitly off until enabled.
+
+1. Enable **User interface > Enable dashboard card** in this plugin.
+2. Add **Live notifications** from the native dashboard's card picker.
+3. For card-only use, turn **Show overlay** off, not the plugin's main enable switch.
+   Overlay preview stops, but the card continues with your real notification list.
+
+The native information card uses the dashboard skin's surface, text, icon and
+spacing tokens. It shows one bounded label/state with an icon disc, optional
+completion bar and static live indicator. It has no tap/hold/double-tap actions.
+Overlay placement, Native/Glass material, text scale, motion, display scope,
+screensaver colors, hidden clock widgets and Now Playing suppression do not alter
+the card. Card rotation changes content without the overlay's roller animation.
+
+Both surfaces share one deduplicated HA feed, predicate evaluation and live
+rotation, including the same 16-source limit and configured order. If both are
+live, they show the same row. Starting/stopping preview or toggling a surface does
+not reset an ongoing live dwell; editing notification rows or dwell does.
+Preview uses a separate sample rotation and never publishes samples to the card.
+Multiple card instances intentionally mirror the same plugin-global snapshot;
+there are no separate per-card lists or subscriptions.
+
+With no matches the card stays in the grid and says **No notifications right now**.
+Missing required data is not displayed as live: the card shows unavailable/error
+state if no valid row remains, with details in plugin status. Other valid rows may
+continue. Invalid configuration clears live data and directs you to settings.
+Screen-off clears the live selection and sources; screen-on waits for fresh data.
+Updates are deduplicated/coalesced within 200 ms, below the host's publication
+limit. Plugin stop relies on KS's session-owned card-data cleanup.
+
+Template cards have no attach/visibility callbacks. Consequently the independent
+card feed follows KS's **logical screen state**, not whether a card instance is
+currently mounted, covered, off-page or the app is backgrounded. It can start
+without an overlay view or screensaver snapshot. Turn **Enable dashboard card**
+off to stop this feed; an active live overlay may still need the same sources.
+Keep the plugin enabled for either surface.
 
 ## Find the right setting
 
 | Group | What it controls |
 | --- | --- |
-| User interface | Global enable, display scope, general style, and shared text/icon size |
+| User interface | Independent overlay/card switches, overlay scope, style, text/icon size |
 | Notifications | What each row says, when it is relevant, and optional progress |
 | Screensaver | **Style on screensaver**: **Default**, **Native**, or **Glass** |
 | Rotation | Shared reading time and motion |
@@ -70,14 +114,16 @@ colors rather than bright white accents. User-selected night colors are honored,
 not brightened or contrast-corrected by the plugin.
 
 **Hide widgets and At a Glance** also hides Live notifications while Clock Night
-mode is active. Sources and rotation pause, sample preview stops, and resuming
-waits for fresh HA data. This preference does not hide dashboard notifications.
+mode is active. Overlay-only sources and rotation pause, sample preview stops,
+and resuming waits for fresh HA data. An enabled card keeps its shared feed and
+live rotation. This preference does not hide dashboard notifications or the card.
 Night mode exit or another screensaver restores the normal palette for your
 chosen style.
 
 On hosts reporting the optional `nowPlaying` / `nowPlayingShared` appearance
-fields, a full-screen player hides notifications, stops preview, and releases
-entity subscriptions and rotation timers. This includes a paused player that
+fields, a full-screen player hides the overlay, stops preview, and releases
+overlay-only entity subscriptions and rotation timers. An enabled card continues.
+This includes a paused player that
 still fills the screensaver. Closing the player or entering a shared layout
 resumes normal eligibility with fresh data, not cached values or a restarted
 preview. A shared clock keeps its resolved Night colors and hide-widgets
@@ -97,8 +143,9 @@ read, and ignores snapshots superseded by newer events or a stopped session.
 It waits for confirmed startup screen/screensaver state and appearance before
 showing over an active screensaver. Advertised API failures are reported in plugin
 status, not treated as normal day mode. Older supported hosts keep their existing
-behavior without unsupported appearance reads, subscriptions, or repeated warnings;
-the minimum KS version remains 2026.10.42.
+behavior without unsupported appearance reads, subscriptions, or repeated warnings.
+The card capability raises the package minimum to KS 2026.12.3 independently of
+this appearance fallback.
 See the [official API contract](https://github.com/jxlarrea/kiosk-satellite-plugins/blob/main/docs/ks-api.md#clock-night-mode).
 
 ## Behavior
@@ -144,8 +191,8 @@ See the [official API contract](https://github.com/jxlarrea/kiosk-satellite-plug
   animations. It stops when the row/view/screen disappears. It indicates current
   subscription availability, not a guarantee of how frequently an integration
   measures its physical appliance.
-- **Show live notifications** off disables all live display scopes. Explicit
-  sample preview remains separate. Live mode requires the screen to be on and
+- **Show overlay** off disables all overlay scopes and stops sample preview,
+  without disabling the independent dashboard card. Overlay live mode requires the screen to be on and
   Kiosk Satellite to be in the foreground. **Dashboard only** excludes the screensaver; it does not mean
   displaying over other apps, menus or camera screens.
 - On the dashboard the overlay uses KS's ordinary layer, below native menus,
@@ -153,9 +200,10 @@ See the [official API contract](https://github.com/jxlarrea/kiosk-satellite-plug
   On KS 2026.11.1+, native notification, intercom and announcement cards are above
   that upper layer too; the plugin needs no temporary layer or redraw workaround.
   Switching layers retains live subscriptions and the current rotation; leaving
-  the allowed scope, screen-off or backgrounding releases sources and timers.
+  the allowed scope, screen-off or backgrounding releases overlay-only sources and timers.
   Resuming waits for fresh data. Stock covers/Lockdown follow KS's own layer rules.
-- Preview never subscribes to HA. KS does not expose a general "covered by menu"
+- Preview itself never subscribes to HA; an enabled card keeps its real feed.
+  KS does not expose a general "covered by menu"
   event: feeds can remain live while a KS surface temporarily covers the ordinary
   layer. Activity backgrounding and screen-off are tracked separately.
 
@@ -248,8 +296,9 @@ configuration is rejected as a whole with an actionable status message, not sile
 truncated. Correcting configuration errors recovers automatically; a runtime SDK
 failure asks you to check compatibility and restart the plugin.
 
-Only `overlay` and `host.read` are requested. There are no HA service calls,
-credentials, write capability, content actions, dismissal, history or network
+Only `overlay`, `host.read` and `dashboard.card` are requested. The card data is
+local, session-owned publication to KS, not a second HA connection.
+There are no HA service calls, credentials, device-control capability, content actions, dismissal, history or network
 libraries in the implementation. KS owns HA authentication and reconnection.
 The host provides plugin settings controls, entity pickers and row reordering.
 
@@ -283,9 +332,16 @@ exercise the native chip's actual palette resolver for both materials, signed an
 unsigned ARGB, custom/Flip colors, restoration and host theme changes. Controller
 tests cover initial attach, event/read ordering, hidden widgets, full-screen/shared
 Now Playing transitions, preview cancellation, rotation and Night palette
-restoration, screen-off, restart, older hosts and explicit API failures. They do **not** render
+restoration, screen-off, restart, older hosts and explicit API failures. Card cases
+cover independent overlay-off lifecycle, screen-state gating, shared selection,
+preview isolation, preserved dwell, bounded/coalesced publications and error cleanup.
+They do **not** render
 Android views or replace testing in KS. Package verification checks the checksum,
-manifest identity, license, size limits and actual DEX class definitions.
+manifest identity, license, size limits, declared card-template bytes and actual
+DEX class definitions. Card templates were checked against the shipped KS
+2026.12.7 renderer contract; actual native-dashboard card rendering and card-picker
+acceptance have not yet been exercised on an isolated host. No production dashboard
+or device configuration was changed for this feature.
 
 Display formatting collapses whitespace in labels and values before the
 160-character limit, including multiline template indentation and Unicode spaces.

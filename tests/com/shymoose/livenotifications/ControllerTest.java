@@ -30,6 +30,10 @@ public final class ControllerTest {
         nowPlayingVisibility();
         nowPlayingPreviewAndRaces();
         appearanceFailuresAndLegacyHosts();
+        dashboardCardOnlyLifecycle();
+        dashboardCardAndOverlay();
+        dashboardCardPublicationAndFailures();
+        dashboardCardEmptyAndSurfaceSwitches();
         stopAndRestart();
         System.out.println("ControllerTest: " + checkCount() + " lifecycle assertions passed");
     }
@@ -251,7 +255,11 @@ public final class ControllerTest {
         check(f.host.entities().isEmpty(), "global disabled blocks Always and screensaver live mode");
         f.settings.put("preview", true);
         f.plugin.configure(f.settings);
-        check(selected(f.plugin).label.startsWith("Preview - "), "explicit sample preview remains separate from live enable");
+        check(selected(f.plugin) == null && Boolean.FALSE.equals(f.host.saved.get("preview")),
+            "overlay off refuses preview and persists it off");
+        f.settings.put("enabled", true);
+        f.plugin.configure(f.settings);
+        check(selected(f.plugin).label.startsWith("Preview - "), "enabled overlay still supports explicit sample preview");
         f.plugin.visibilityChanged(false);
         check(selected(f.plugin) == null && Boolean.FALSE.equals(f.host.saved.get("preview")),
             "backgrounding stops and clears preview");
@@ -641,6 +649,200 @@ public final class ControllerTest {
         }
     }
 
+    private static void dashboardCardOnlyLifecycle() throws Exception {
+        Fixture f = new Fixture(Arrays.asList(row("sensor.a"), row("sensor.a")));
+        check(f.host.cardPublishes == 0, "existing settings do not opt into dashboard data publication");
+        f.settings.put("enabled", false);
+        f.settings.put("cardEnabled", true);
+        f.settings.put("displayScope", "Screensaver only");
+        f.plugin.configure(f.settings);
+        f.host.complete("isScreenOn", true);
+        check(f.host.entities().size() == 1 && f.host.shows == 0,
+            "card-only subscribes once without needing overlay or screensaver initial snapshot");
+        f.entity("sensor.a", "available", "65%");
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(Boolean.TRUE.equals(f.host.cardData.get("active")) && Double.valueOf(.65).equals(f.host.cardData.get("progress")),
+            "card publishes evaluated live item and normalized optional progress");
+        check(f.host.cardData.get("label").equals("sensor.a") && !f.host.statusError,
+            "card-only publishes actual configured data and healthy status");
+        f.plugin.onEvent("ks.screensaver.appearance", player(false, false));
+        f.plugin.visibilityChanged(false);
+        check(f.host.entities().size() == 1, "overlay suppression cannot stop explicitly enabled card feed");
+        f.plugin.onEvent("ks.screen.state", map("on", false));
+        check(f.host.entities().isEmpty(), "card-only screen off releases sources and forgets live snapshots");
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(Boolean.FALSE.equals(f.host.cardData.get("active"))
+            && f.host.cardData.get("value").equals("Waiting for the screen") && f.scheduler.pending() == 0,
+            "screen off clears card data within publication bound and leaves no timers");
+        f.entity("sensor.a", "available", "stale");
+        f.plugin.onEvent("ks.screen.state", map("on", true));
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(Boolean.FALSE.equals(f.host.cardData.get("active")) && f.host.entities().size() == 1,
+            "card resume cannot present stale pre-sleep or unsubscribed data");
+        f.entity("sensor.a", "available", "fresh");
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(f.host.cardData.get("value").equals("fresh"), "card-only resumes on fresh input");
+        f.settings.put("cardEnabled", false);
+        f.plugin.configure(f.settings);
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(f.host.entities().isEmpty() && f.scheduler.pending() == 0 && f.host.shows == 0,
+            "both surfaces off releases all live work without hidden overlay");
+        check(f.host.cardData.get("value").equals("Enable dashboard card in plugin settings"),
+            "disabled existing card has an honest actionable state, not old live content");
+        f.plugin.stop();
+    }
+
+    private static void dashboardCardAndOverlay() throws Exception {
+        Fixture f = new Fixture(Arrays.asList(row("sensor.a"), row("sensor.b")), false, true);
+        f.settings.put("cardEnabled", true);
+        f.plugin.configure(f.settings);
+        f.active();
+        f.entity("sensor.a", "available", "one");
+        f.entity("sensor.b", "available", "two");
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(f.host.entities().size() == 2 && f.host.cardData.get("value").equals(selected(f.plugin).value),
+            "card and overlay share deduplicated sources, evaluation and live selection");
+        int shows = f.host.shows;
+        f.plugin.onEvent("ks.screensaver.appearance", player(false, false));
+        f.scheduler.advance(3000);
+        check(selected(f.plugin) == null && f.host.hides == 1 && f.host.entities().size() == 2,
+            "full-screen player hides overlay but never blocks native dashboard data");
+        f.plugin.onEvent("ks.screensaver.appearance", player(true, true));
+        check(f.host.shows == shows + 1 && selected(f.plugin).value.equals(f.host.cardData.get("value")),
+            "shared Night layout restores overlay on the same live selection");
+        f.settings.put("preview", true);
+        f.plugin.configure(f.settings);
+        check(selected(f.plugin).label.startsWith("Preview - ") && f.host.entities().size() == 2,
+            "overlay preview keeps card's live sources subscribed");
+        f.entity("sensor.a", "available", "new");
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(f.host.cardData.get("value").equals("new") && !f.host.cardData.get("label").toString().startsWith("Preview"),
+            "preview samples never leak into dashboard card data");
+        f.settings.put("enabled", false);
+        f.plugin.configure(f.settings);
+        check(selected(f.plugin) == null && Boolean.FALSE.equals(f.host.saved.get("preview")),
+            "Show overlay off stops and persists preview off");
+        check(f.host.entities().size() == 2, "turning off overlay leaves active card feed intact");
+        f.scheduler.advance(6600);
+        check(f.host.cardData.get("value").equals("two"),
+            "overlay/player/preview changes did not reset card's original ten-second dwell");
+        f.entity("sensor.b", "unavailable", null);
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(f.host.cardData.get("value").equals("new") && f.host.statusError,
+            "cleared current eligibility advances promptly while source error remains visible in status");
+        f.plugin.stop();
+        int calls = f.host.hostCalls;
+        f.scheduler.advance(100_000);
+        check(calls == f.host.hostCalls && f.scheduler.pending() == 0,
+            "stopped card/session cannot publish or call revoked host");
+    }
+
+    private static void dashboardCardPublicationAndFailures() throws Exception {
+        Fixture f = new Fixture(Collections.singletonList(row("sensor.a")));
+        f.settings.put("enabled", false);
+        f.settings.put("cardEnabled", true);
+        f.plugin.configure(f.settings);
+        f.host.complete("isScreenOn", true);
+        int initial = f.host.cardPublishes;
+        for (int i = 0; i < 80; i++) f.entity("sensor.a", "available", "value " + i);
+        check(f.host.cardPublishes == initial, "burst entity updates coalesce instead of exceeding host ten-per-second budget");
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(f.host.cardPublishes == initial + 1 && f.host.cardData.get("value").equals("value 79"),
+            "bounded publication flush uses latest snapshot rather than replaying obsolete values");
+        int published = f.host.cardPublishes;
+        f.entity("sensor.a", "available", "value 79");
+        f.scheduler.advance(1000);
+        check(f.host.cardPublishes == published && f.scheduler.pending() == 0,
+            "unchanged single notification causes no redundant card publication or timer");
+        long start = f.scheduler.now;
+        for (int i = 0; i < 100; i++) {
+            f.entity("sensor.a", "available", "burst " + i);
+            f.scheduler.advance(10);
+        }
+        check(f.scheduler.now - start == 1000 && f.host.cardPublishes - published <= 6,
+            "measured sustained changing input remains below ten publications per second");
+        f.entity("sensor.a", "disconnected", null);
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(Boolean.FALSE.equals(f.host.cardData.get("active")) && Boolean.TRUE.equals(f.host.cardData.get("error")),
+            "lost source replaces live card with explicit unavailable state");
+        List<Map<String, Object>> tooMany = new ArrayList<>();
+        for (int i = 0; i < 17; i++) tooMany.add(row("sensor.limit_" + i));
+        f.settings.put("entries", tooMany);
+        f.plugin.configure(f.settings);
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(f.host.entities().isEmpty() && f.host.statusError
+            && f.host.cardData.get("value").equals("Check plugin settings"),
+            "card does not bypass shared sixteen-source validation or retain old data after invalid config");
+        f.settings.put("entries", Collections.singletonList(row("sensor.a")));
+        f.plugin.configure(f.settings);
+        f.entity("sensor.a", "available", "recovered");
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(f.host.cardData.get("value").equals("recovered"), "card config error recovers with fresh data");
+        f.host.rejectCard = true;
+        f.entity("sensor.a", "available", "cannot publish");
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(f.host.statusError && f.host.status.contains("Cannot publish dashboard card data")
+            && f.host.entities().isEmpty() && f.host.cardRemoves == 1 && f.host.cardData == null,
+            "publication failure is explicit, clears stale data and releases producers");
+        check(f.scheduler.pending() == 0, "card publication fault does not retry in a timer loop");
+        int attempts = f.host.cardAttempts;
+        f.plugin.onEvent("ks.screen.state", map("on", true));
+        f.plugin.onEvent("ks.screensaver.state", map("active", true));
+        f.scheduler.advance(1000);
+        check(f.host.cardAttempts == attempts, "faulted runtime does not retry publication on later host events");
+
+        Fixture first = new Fixture(Collections.emptyList());
+        first.host.rejectCard = true;
+        first.settings.put("cardEnabled", true);
+        first.plugin.configure(first.settings);
+        check(first.host.statusError && first.host.cardRemoves == 1 && first.scheduler.pending() == 0,
+            "first-publication failure explicitly fails and cleans session data before any successful snapshot");
+    }
+
+    private static void dashboardCardEmptyAndSurfaceSwitches() throws Exception {
+        Fixture f = new Fixture(Collections.emptyList());
+        f.settings.put("cardEnabled", true);
+        f.settings.put("enabled", false);
+        f.plugin.configure(f.settings);
+        f.host.complete("isScreenOn", true);
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(!f.host.statusError && f.host.entities().isEmpty()
+            && f.host.cardData.get("value").equals("Add notifications in plugin settings"),
+            "empty card-only configuration has calm setup state and no entity work");
+        Map<String, Object> row = row("sensor.a");
+        row.put("rule", "Equals");
+        row.put("operand", "running");
+        f.settings.put("entries", Collections.singletonList(row));
+        f.plugin.configure(f.settings);
+        f.entity("sensor.a", "available", "idle");
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(Boolean.FALSE.equals(f.host.cardData.get("active")) && !f.host.statusError
+            && f.host.cardData.get("value").equals("No notifications right now"),
+            "false visibility predicate shows no matches, not a source/configuration failure");
+        f.settings.put("enabled", true);
+        f.plugin.configure(f.settings);
+        f.active();
+        f.entity("sensor.a", "available", "running");
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        f.settings.put("preview", true);
+        f.plugin.configure(f.settings);
+        f.entity("sensor.a", "disconnected", null);
+        check(f.host.statusError && f.host.status.contains("source problems")
+            && selected(f.plugin).label.startsWith("Preview - "),
+            "sample preview cannot mask independent card source errors in plugin status");
+        f.entity("sensor.a", "available", "running");
+        f.settings.put("preview", false);
+        f.plugin.configure(f.settings);
+        f.settings.put("cardEnabled", false);
+        f.plugin.configure(f.settings);
+        check(f.host.entities().size() == 1 && selected(f.plugin).value.equals("running"),
+            "turning card off does not unsubscribe or suppress a live overlay");
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(Boolean.FALSE.equals(f.host.cardData.get("active")),
+            "disabling card never leaves last live payload behind while overlay continues");
+        f.plugin.stop();
+    }
+
     private static final class FakeHost implements PluginHost {
         final Set<String> subscriptions = new LinkedHashSet<>();
         final Map<String, CommandCallback> callbacks = new LinkedHashMap<>();
@@ -650,6 +852,9 @@ public final class ControllerTest {
         String status, rejectSubscription, rejectCommand;
         boolean statusError;
         boolean supportsAppearance, delayDiscovery, appearanceSubscribedBeforeRead;
+        Map<String, Object> cardData;
+        int cardPublishes, cardRemoves, cardAttempts;
+        boolean rejectCard;
         final List<String> logs = new ArrayList<>();
 
         public void executeCommand(String command, Map<String, Object> args, CommandCallback callback) {
@@ -674,6 +879,15 @@ public final class ControllerTest {
         public void unsubscribe(String event) { hostCalls++; subscriptions.remove(event); }
         public void showOverlay(String key, OverlaySpec spec, OverlayFactory factory) { hostCalls++; shows++; this.spec = spec; }
         public void hideOverlay(String key) { hostCalls++; hides++; }
+        public void publishCardData(String key, Map<String, Object> data) {
+            hostCalls++;
+            cardAttempts++;
+            if (rejectCard) throw new IllegalStateException("Card data rejected");
+            if (!key.equals(DashboardCard.KEY)) throw new AssertionError("Unexpected card key");
+            cardPublishes++;
+            cardData = new LinkedHashMap<>(data);
+        }
+        public void removeCardData(String key) { hostCalls++; cardRemoves++; cardData = null; }
         public void status(String message, boolean error) { hostCalls++; status = message; statusError = error; }
         public void updateSettings(Map<String, Object> values) { hostCalls++; saved.putAll(values); }
         public void showWindow(String title, String message, String button) { throw new AssertionError("No floating windows"); }

@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import struct
 import sys
 import zipfile
@@ -56,7 +57,22 @@ def verify(path):
         if icon is not None:
             require(icon == "icon.png", "Unexpected plugin icon path")
             expected.add("assets/" + icon)
+        templates = set()
+        for card in manifest.get("dashboard", {}).get("cards", []):
+            require("dashboard.card" in manifest.get("capabilities", []), "Card requires dashboard.card")
+            template = card.get("template")
+            require(isinstance(template, str) and len(template) <= 240
+                    and all(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}", part)
+                            and part not in (".", "..") for part in template.split("/")),
+                    "Unsafe card template path")
+            templates.add(template)
+            expected.add("assets/" + template)
         require(names == expected, "Unexpected package contents")
+        for template in templates:
+            data = archive.read("assets/" + template)
+            require(len(data) <= 65536, "Card template exceeds 64 KB")
+            require(isinstance(json.loads(data), dict), "Card template must be a JSON object")
+            require(data == (ROOT / "assets" / template).read_bytes(), "Packaged card template differs")
         if icon is not None:
             png = archive.read("assets/" + icon)
             require(png == (ROOT / "assets" / icon).read_bytes(), "Packaged icon differs")

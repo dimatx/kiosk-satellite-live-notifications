@@ -6,6 +6,7 @@
 See the laundry's time remaining, a vacuum's progress or a vehicle's arrival time,
 one notification at a time. It sits over your dashboard or existing screensaver,
 without replacing the clock or getting in the way of a touch.
+It can also be a native-dashboard card, with or without the overlay.
 
 <p align="center">
   <img src="docs/screenshots/native-context.png" alt="Native notification above the existing Kiosk Satellite clock" width="360">
@@ -31,8 +32,11 @@ without replacing the clock or getting in the way of a touch.
 
 ## Installation
 
-Requires Kiosk Satellite **2026.10.42+**, Android **8.0+**, and a KS connection
-to Home Assistant for live values.
+The card-capable package requires Kiosk Satellite **2026.12.3+**, Android
+**8.0+**, and a KS connection to Home Assistant for live values.
+For older KS hosts, [0.1.8](https://github.com/dimatx/kiosk-satellite-live-notifications/releases/tag/v0.1.8)
+remains the overlay-only version (KS 2026.10.42+). Earlier hosts reject the new
+card capability; a runtime fallback cannot make the card-capable manifest install.
 
 [![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=dimatx/kiosk-satellite-live-notifications)
 
@@ -51,7 +55,7 @@ stable versions.
 1. Open **Live notifications** and choose **Add notification**.
 2. Pick a **Primary entity**. Leave **Use different sources** off to use its
    name, icon and state, then choose when it should show.
-3. Under **User interface**, choose **Show on** and **Style**.
+3. Under **User interface**, leave **Show overlay** on, then choose **Show on** and **Style**.
 4. Under **Placement**, turn on **Preview sample notifications** to position the
    chip. It uses clearly labeled sample data, even when your real conditions don't match.
 5. Turn preview off. Your eligible notifications now appear in the chosen scope.
@@ -59,6 +63,24 @@ stable versions.
 Settings are available on the kiosk and in Remote Admin, and take effect as you
 save them. Preview also stops when settings close, the screen turns off, or two
 minutes pass.
+
+### Native-dashboard card
+
+Turn on **User interface > Enable dashboard card**, then add **Live notifications**
+from the native dashboard's card picker. For card-only use, turn **Show overlay**
+off; leave the plugin itself enabled. This also stops overlay preview.
+
+The card shares your notification list, visibility rules and reading interval.
+It follows the dashboard's skin, not the overlay's style, offsets or clock Night
+colors. When both surfaces are live they show the same selected notification;
+sample preview never reaches the card. Multiple cards mirror the same feed.
+With no matches the card keeps its grid space and shows a quiet empty state.
+
+The card feed is off by default. When enabled it reads sources while KS's logical
+screen is on, even if the dashboard is covered or another page is open: template
+cards do not provide instance-visibility callbacks. Turn **Enable dashboard card**
+off to stop that independent feed. See the [card reference](docs/reference.md#native-dashboard-card)
+for lifecycle and compatibility details.
 
 ## Notifications
 
@@ -82,7 +104,7 @@ for dryers, vacuums and vehicle arrival, including how to use entity attributes.
 
 | Group | What it controls |
 | --- | --- |
-| User interface | Global enable, where to show, Native/Glass style and text/icon size |
+| User interface | Overlay/card switches, overlay scope, Native/Glass style and text/icon size |
 | Notifications | What each row says, when to show it and optional progress |
 | Screensaver | **Style on screensaver**: Default, Native or Glass |
 | Rotation | Reading time and motion |
@@ -91,9 +113,9 @@ for dryers, vacuums and vehicle arrival, including how to use entity attributes.
 **Style on screensaver > Default** inherits your general **Style**. Position,
 size and rotation stay shared. On **KS 2026.11.1 or newer**, both Native and Glass
 automatically follow the clock's active Night mode colors. When the clock hides
-widgets at night, Live notifications hides too. Normal colors return when Night
+widgets at night, the overlay hides too. Normal colors return when Night
 mode ends or you leave the clock. When KS reports full-screen Now Playing,
-notifications hide and preview stops. A shared player layout keeps normal
+the overlay hides and preview stops. The card remains independent. A shared player layout keeps normal
 notification eligibility and the clock's resolved Night colors.
 Older hosts without the optional player fields retain their existing visibility;
 hosts without the appearance API keep the usual plugin colors.
@@ -110,7 +132,8 @@ for every setting, limits and upgrade behavior.
 
 Live notifications reads only the entities you choose, through Kiosk Satellite's
 own Home Assistant connection. It never sees a Home Assistant token, calls a
-service, or sends data anywhere else. Its permissions are `overlay` and `host.read`.
+service, or sends data anywhere else. Its permissions are `overlay`, `host.read`
+and `dashboard.card`; the card publishes the same evaluated values to KS locally.
 
 ## Related plugins
 

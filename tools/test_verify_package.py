@@ -76,6 +76,38 @@ class PackageIconTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "icon path"):
             self.verify({"assets/icon.png": self.png})
 
+    def card_template(self):
+        template = b'{"type":"text","text":"=data.notification.value","max_lines":1}'
+        folder = self.root / "assets" / "cards"
+        folder.mkdir(exist_ok=True)
+        (folder / "live.json").write_bytes(template)
+        self.manifest["capabilities"] = ["dashboard.card"]
+        self.manifest["dashboard"] = {"cards": [{"key": "live", "template": "cards/live.json"}]}
+        return template
+
+    def test_declared_card_template_is_verified(self):
+        template = self.card_template()
+        self.verify({"assets/icon.png": self.png, "assets/cards/live.json": template})
+
+    def test_card_template_bytes_and_shape_are_verified(self):
+        self.card_template()
+        for content, message in ((b"[]", "JSON object"), (b"invalid", "Expecting value"), (b"{}", "template differs"),
+                                 (b" " * 65537, "64 KB")):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                self.verify({"assets/icon.png": self.png, "assets/cards/live.json": content})
+        with self.assertRaisesRegex(ValueError, "Unexpected package"):
+            self.verify({"assets/icon.png": self.png})
+
+    def test_card_template_path_and_capability_are_checked(self):
+        self.card_template()
+        for path in ("../live.json", "/cards/live.json", "cards//live.json", "cards\\live.json"):
+            self.manifest["dashboard"]["cards"][0]["template"] = path
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Unsafe card template"):
+                self.verify({"assets/icon.png": self.png})
+        self.manifest["capabilities"] = []
+        with self.assertRaisesRegex(ValueError, "requires dashboard.card"):
+            self.verify({"assets/icon.png": self.png})
+
 
 if __name__ == "__main__":
     unittest.main()

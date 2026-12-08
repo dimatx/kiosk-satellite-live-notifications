@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Add an optional native-dashboard information card using the same notification
+  list, live selection and deduplicated HA sources. Card-only and both-surface
+  use are supported; preview samples stay separate. Native dashboard skin supplies
+  the material and type; empty/error states retain the card's grid space.
+- Rename the existing enable control to **Show overlay**, preserving its saved
+  key/default. Turning it off also stops preview. **Enable dashboard card** is a
+  separate, default-off feed that follows logical screen state independently of
+  overlay scopes, Night widgets and Now Playing.
+- Require KS **2026.12.3+**, where `dashboard.card` shipped. Older hosts reject
+  that capability; release 0.1.8 remains their overlay-only option.
+
 ## 0.1.8
 
 - Hide live notifications and stop sample preview while KS reports full-screen

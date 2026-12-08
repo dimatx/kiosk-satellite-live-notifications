@@ -38,21 +38,26 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
     private final Scheduler main;
     private final Clock clock;
     private final Rotation rotation = new Rotation();
+    private final Rotation previewRotation = new Rotation();
     private final Set<String> subscribed = new LinkedHashSet<>();
     private final Map<String, NotificationModel.Snapshot> snapshots = new LinkedHashMap<>();
     private PluginHost host;
     private NotificationModel.Config config;
     private NotificationModel.Item selected;
+    private NotificationModel.Item liveSelected;
     private NotificationChip chip;
     private ActivityVisibility activityVisibility;
     private boolean running, shown, screenOn, screensaver, preview, previewSetting;
     private boolean foreground = true, overlayOnTop;
+    private boolean cardActive;
+    private Map<String, Object> lastCardData, pendingCardData;
+    private long cardPublishedAt;
     private boolean hostApiReady, appearanceSupported, appearanceReady;
     private boolean screenKnown, saverKnown;
     private ScreensaverAppearance appearance = ScreensaverAppearance.NORMAL;
     private int appearanceRevision, appearanceRead;
     private int screenRevision, saverRevision, session, overlayRevision;
-    private String configError, runtimeError, lastStatus;
+    private String configError, runtimeError, lastStatus, sourceError;
     private boolean lastStatusError;
 
     public LiveNotificationsPlugin() {
@@ -83,9 +88,15 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         appearanceRevision = appearanceRead = 0;
         configError = runtimeError = lastStatus = null;
         chip = null;
+        liveSelected = null;
+        cardActive = false;
+        lastCardData = pendingCardData = null;
+        cardPublishedAt = 0;
+        sourceError = null;
         subscribed.clear();
         snapshots.clear();
         rotation.reset();
+        previewRotation.reset();
         Map<String, Object> initial = new LinkedHashMap<>(settings);
         initial.put("preview", false);
         try {
@@ -217,8 +228,9 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
                 main.removeCallbacks(endPreview);
             }
             previewSetting = requested;
-            if (!screenOn) stopPreview();
-            rotation.reset();
+            if (!screenOn || config == null || !config.enabled) stopPreview();
+            if (config == null || !config.sameRotation(previous)) rotation.reset();
+            previewRotation.reset();
             if (shown && (config == null || !config.samePlacement(previous))) hide();
             refresh();
         } catch (RuntimeException | LinkageError error) {
@@ -280,7 +292,7 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         if (!preview && !previewSetting) return;
         preview = previewSetting = false;
         main.removeCallbacks(endPreview);
-        rotation.reset();
+        previewRotation.reset();
         host.updateSettings(Collections.singletonMap("preview", false));
     }
 
@@ -335,31 +347,99 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
     private void refresh() {
         main.removeCallbacks(rotate);
         if (effectiveAppearance().widgetsHidden || effectiveAppearance().fullScreenNowPlaying()) stopPreview();
-        boolean active = runtimeError == null && config != null && screenKnown && saverKnown
-            && screenOn && foreground && hostApiReady
+        boolean ready = runtimeError == null && config != null && screenKnown && screenOn && foreground;
+        boolean active = ready && saverKnown && hostApiReady
             && (!screensaver || !appearanceSupported || appearanceReady)
             && !effectiveAppearance().widgetsHidden
             && !effectiveAppearance().fullScreenNowPlaying()
-            && (preview || (config.enabled && config.allows(screensaver) && !config.entries.isEmpty()));
-        boolean watch = active && !preview;
+            && config.enabled && (preview || (config.allows(screensaver) && !config.entries.isEmpty()));
+        // Template cards have no per-instance visibility callback. Their explicit opt-in owns the feed.
+        cardActive = runtimeError == null && config != null && screenKnown && screenOn && config.cardEnabled;
+        boolean watch = cardActive || (active && !preview);
         syncSources(watch ? config.sources : Collections.emptySet());
+        List<NotificationModel.Item> items = watch
+            ? NotificationModel.eligible(config, snapshots, Locale.getDefault()) : Collections.emptyList();
+        liveSelected = watch ? rotation.select(items, clock.now(), config.dwellMs) : null;
+        if (!watch) rotation.reset();
+        sourceError = watch ? sourceProblems() : null;
         if (!active) {
             selected = null;
-            rotation.reset();
+            previewRotation.reset();
             hide();
         } else {
-            List<NotificationModel.Item> items = preview ? NotificationModel.samples()
-                : NotificationModel.eligible(config, snapshots, Locale.getDefault());
-            selected = rotation.select(items, clock.now(), config.dwellMs);
+            selected = preview ? previewRotation.select(NotificationModel.samples(), clock.now(), config.dwellMs)
+                : liveSelected;
+            if (!preview) previewRotation.reset();
             if (shown && overlayOnTop != screensaver) hide();
             if (!shown) show();
             main.removeCallbacks(render);
             main.post(render);
-            long deadline = rotation.nextDeadline();
-            if (deadline != 0) main.postDelayed(rotate, Math.max(1, deadline - clock.now()));
         }
+        long liveDeadline = watch ? rotation.nextDeadline() : 0;
+        long previewDeadline = active && preview ? previewRotation.nextDeadline() : 0;
+        long deadline = liveDeadline == 0 ? previewDeadline : previewDeadline == 0
+            ? liveDeadline : Math.min(liveDeadline, previewDeadline);
+        if (deadline != 0) main.postDelayed(rotate, Math.max(1, deadline - clock.now()));
+        updateCard();
         publishStatus();
     }
+
+    private String sourceProblems() {
+        int problems = 0;
+        String first = null;
+        for (NotificationModel.Entry entry : config.entries) {
+            String problem = entry.problem(snapshots);
+            if (problem != null) {
+                problems++;
+                if (first == null) first = problem;
+            }
+        }
+        return problems == 0 ? null : problems + " notification(s) have source problems. " + first;
+    }
+
+    private void updateCard() {
+        if (runtimeError != null) return;
+        if ((config == null || !config.cardEnabled) && lastCardData == null && pendingCardData == null) return;
+        String state;
+        boolean error = configError != null;
+        NotificationModel.Item item = cardActive && !error ? liveSelected : null;
+        if (error) state = "Check plugin settings";
+        else if (!config.cardEnabled) state = "Enable dashboard card in plugin settings";
+        else if (!cardActive) state = "Waiting for the screen";
+        else if (config.entries.isEmpty()) state = "Add notifications in plugin settings";
+        else if (sourceError != null && item == null) {
+            state = "Sources unavailable; check plugin settings";
+            error = true;
+        } else state = "No notifications right now";
+        pendingCardData = DashboardCard.data(item, state, error);
+        main.removeCallbacks(publishCard);
+        if (pendingCardData.equals(lastCardData)) {
+            pendingCardData = null;
+        } else if (lastCardData == null || clock.now() - cardPublishedAt >= DashboardCard.PUBLISH_MS) {
+            publishPendingCard();
+        } else {
+            main.postDelayed(publishCard, DashboardCard.PUBLISH_MS - (clock.now() - cardPublishedAt));
+        }
+    }
+
+    private void publishPendingCard() {
+        if (pendingCardData == null) return;
+        host.publishCardData(DashboardCard.KEY, pendingCardData);
+        lastCardData = pendingCardData;
+        pendingCardData = null;
+        cardPublishedAt = clock.now();
+    }
+
+    private final Runnable publishCard = () -> {
+        synchronized (this) {
+            if (!running || runtimeError != null) return;
+            try {
+                publishPendingCard();
+            } catch (RuntimeException | LinkageError error) {
+                fault("Cannot publish dashboard card data", error);
+            }
+        }
+    };
 
     private void syncSources(Set<String> wanted) {
         for (String id : new ArrayList<>(subscribed)) {
@@ -439,6 +519,11 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         if (runtimeError != null || configError != null) {
             message = runtimeError != null ? runtimeError : configError;
             error = true;
+        } else if (cardActive && (!preview || sourceError != null)) {
+            error = sourceError != null;
+            message = error ? sourceError : config.entries.isEmpty() ? "Add a notification in plugin settings."
+                : liveSelected == null ? "No notifications currently match their visibility conditions."
+                : "Showing eligible notifications in the dashboard card (" + subscribed.size() + "/16 unique entities).";
         } else if (effectiveAppearance().fullScreenNowPlaying()) {
             message = "Now Playing fills the screensaver. Live notifications and preview are paused.";
         } else if (preview) {
@@ -457,17 +542,8 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
             message = "Waiting for " + (config.displayScope.equals("Screensaver only")
                 ? "the screensaver" : "the dashboard") + ". Live sources are paused.";
         } else {
-            int problems = 0;
-            String first = null;
-            for (NotificationModel.Entry entry : config.entries) {
-                String problem = entry.problem(snapshots);
-                if (problem != null) {
-                    problems++;
-                    if (first == null) first = problem;
-                }
-            }
-            error = problems > 0;
-            message = error ? problems + " notification(s) have source problems. " + first
+            error = sourceError != null;
+            message = error ? sourceError
                 : selected == null ? "No notifications currently match their visibility conditions."
                 : "Showing eligible notifications in configured order (" + subscribed.size() + "/16 unique entities).";
         }
@@ -485,7 +561,11 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         main.removeCallbacks(rotate);
         main.removeCallbacks(endPreview);
         main.removeCallbacks(render);
+        main.removeCallbacks(publishCard);
+        pendingCardData = null;
         selected = null;
+        liveSelected = null;
+        cardActive = false;
         appearance = ScreensaverAppearance.NORMAL;
         appearanceReady = hostApiReady = appearanceSupported = false;
         preview = false;
@@ -505,6 +585,14 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         snapshots.clear();
         shown = false;
         chip = null;
+        if (lastCardData != null || (config != null && config.cardEnabled)) {
+            try {
+                host.removeCardData(DashboardCard.KEY);
+                lastCardData = null;
+            } catch (RuntimeException | LinkageError cleanupError) {
+                host.log("Cannot remove failed dashboard card data: " + cleanupError.getClass().getSimpleName());
+            }
+        }
         try {
             publishStatus();
         } catch (RuntimeException | LinkageError statusError) {
@@ -520,6 +608,10 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         main.removeCallbacks(rotate);
         main.removeCallbacks(endPreview);
         main.removeCallbacks(render);
+        main.removeCallbacks(publishCard);
+        lastCardData = pendingCardData = null;
+        cardActive = false;
+        liveSelected = null;
         NotificationChip previous = chip;
         ActivityVisibility previousVisibility = activityVisibility;
         activityVisibility = null;
@@ -531,6 +623,7 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         snapshots.clear();
         selected = null;
         rotation.reset();
+        previewRotation.reset();
         appearance = ScreensaverAppearance.NORMAL;
         appearanceReady = hostApiReady = appearanceSupported = false;
         // KS has already revoked the host and removes its overlays/subscriptions.

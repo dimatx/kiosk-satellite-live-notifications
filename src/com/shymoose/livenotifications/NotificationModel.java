@@ -7,6 +7,7 @@ import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -31,14 +32,16 @@ final class NotificationModel {
     };
 
     static final class Config {
-        final boolean enabled, motion, autoWidth;
+        final boolean enabled, cardEnabled, motion, autoWidth;
         final int dwellMs, offsetX, offsetY, width, textScale;
         final String anchor, displayScope, style, screensaverStyle;
         final List<Entry> entries;
         final Set<String> sources;
+        private final List<Map<?, ?>> rowSettings = new ArrayList<>();
 
         Config(Map<String, Object> settings) {
             enabled = bool(settings, "enabled", true);
+            cardEnabled = bool(settings, "cardEnabled", false);
             displayScope = choice(settings, "displayScope", "Always",
                 new String[]{"Always", "Screensaver only", "Dashboard only"});
             style = choice(settings, "style", "Native", new String[]{"Native", "Glass"});
@@ -62,6 +65,7 @@ final class NotificationModel {
                 for (Object value : (List<?>) rows) {
                     if (!(value instanceof Map<?, ?>)) throw invalid("Invalid notification row.");
                     Map<?, ?> row = (Map<?, ?>) value;
+                    rowSettings.add(new LinkedHashMap<>(row));
                     if (bool(row, "enabled", true)) {
                         Entry entry = new Entry(index, row);
                         parsed.add(entry);
@@ -80,6 +84,10 @@ final class NotificationModel {
             }
             entries = Collections.unmodifiableList(parsed);
             sources = Collections.unmodifiableSet(unique);
+        }
+
+        boolean sameRotation(Config other) {
+            return other != null && dwellMs == other.dwellMs && rowSettings.equals(other.rowSettings);
         }
 
         boolean samePlacement(Config other) {

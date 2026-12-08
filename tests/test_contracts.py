@@ -9,11 +9,43 @@ MANIFEST = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding=
 
 class ContractsTest(unittest.TestCase):
     def test_least_privilege(self):
-        self.assertEqual(MANIFEST["capabilities"], ["overlay", "host.read"])
+        self.assertEqual(MANIFEST["capabilities"], ["overlay", "host.read", "dashboard.card"])
         self.assertEqual(MANIFEST["commands"], [])
         self.assertEqual(MANIFEST["apiVersion"], 1)
-        self.assertEqual(MANIFEST["minAppVersion"], "2026.10.42")
+        self.assertEqual(MANIFEST["minAppVersion"], "2026.12.3")
         self.assertLess((ROOT / "kiosk-satellite-plugin.json").stat().st_size, 32768)
+
+    def test_native_card_has_no_duplicate_sources_or_actions(self):
+        card, = MANIFEST["dashboard"]["cards"]
+        self.assertEqual(card["key"], "live-notification")
+        self.assertEqual(card["group"], "information")
+        self.assertNotIn("settings", card)
+        template = json.loads((ROOT / "assets" / card["template"]).read_text())
+        self.assertEqual(template["tap"], {"action": "none"})
+        self.assertEqual(template["hold"], {"action": "none"})
+        self.assertEqual(template["double_tap"], {"action": "none"})
+        settings = {s["key"]: s for s in MANIFEST["settings"]}
+        self.assertEqual(settings["enabled"]["title"], "Show overlay")
+        self.assertTrue(settings["enabled"]["default"])
+        self.assertFalse(settings["cardEnabled"]["default"])
+        expressions = []
+        def verify(node):
+            if isinstance(node, dict):
+                if node.get("type") == "text":
+                    self.assertEqual(node["max_lines"], 1)
+                self.assertNotEqual(node.get("type"), "texture")
+                for value in node.values():
+                    verify(value)
+            elif isinstance(node, list):
+                for value in node:
+                    verify(value)
+            elif isinstance(node, str) and node.startswith("="):
+                expressions.append(node)
+        verify(template)
+        self.assertTrue(any("data.notification.progress" in e for e in expressions))
+        for expression in expressions:
+            for unwanted in ("state(", "entity(", "attr(", "now.", "{{"):
+                self.assertNotIn(unwanted, expression)
 
     def test_settings_schema(self):
         groups = [field["group"] for field in MANIFEST["settings"]]
@@ -126,7 +158,6 @@ class ContractsTest(unittest.TestCase):
         self.assertIn("revision != appearanceRevision", source)
         self.assertIn("request != appearanceRead", source)
         self.assertIn("currentSession != session", source)
-        self.assertIn("screenKnown && saverKnown", source)
         chip = (ROOT / "src/com/shymoose/livenotifications/NotificationChip.java").read_text()
         self.assertIn("colors = new Colors(theme, darkSurface, appearance)", chip)
         self.assertIn("label.setTextColor(colors.label)", chip)
