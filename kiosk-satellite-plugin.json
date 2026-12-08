@@ -17,7 +17,7 @@
       {
         "key": "live-notification",
         "name": "Live notifications",
-        "description": "One eligible notification at a time, from this plugin's notification list.",
+        "description": "Live updates, one at a time.",
         "icon": "mdi:bell-outline",
         "group": "information",
         "template": "cards/live-notification.json",
