@@ -16,9 +16,11 @@
   one-row/narrow layout. Actual picker, mirrored cards, rotation and empty/error
   states were checked in an unsaved native editor draft with detached data.
   A confirmed quiet window also covered real screen/saver transitions, supported
-  reloads, preview isolation and classic-overlay touch-through. Normal-view
-  simultaneous overlay/card and dialog layering remain unverified because the
-  fleet leader shares saved dashboards. No test state was retained.
+  reloads, preview isolation and classic-overlay touch-through. A separately
+  approved, revision-guarded temporary saved view verified actual simultaneous
+  card/overlay state and progress, independent toggles, lifecycle recovery and
+  native-dialog layering. Saved content/revision and production settings were
+  restored exactly; no test state was retained.
 
 ## 0.1.8
 
