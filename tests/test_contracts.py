@@ -21,6 +21,9 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(card["group"], "information")
         self.assertNotIn("settings", card)
         template = json.loads((ROOT / "assets" / card["template"]).read_text())
+        self.assertEqual(template["type"], "box")
+        self.assertEqual(template["padding"], "=config.grid_options.rows == 1 ? size.inset / 2 : size.inset")
+        self.assertEqual(template["child"]["gap"], "=(config.grid_options.columns ?? 6) >= 4 ? size.gap : 0")
         self.assertEqual(template["tap"], {"action": "none"})
         self.assertEqual(template["hold"], {"action": "none"})
         self.assertEqual(template["double_tap"], {"action": "none"})
@@ -33,6 +36,9 @@ class ContractsTest(unittest.TestCase):
             if isinstance(node, dict):
                 if node.get("type") == "text":
                     self.assertEqual(node["max_lines"], 1)
+                if node.get("type") == "progress":
+                    self.assertEqual(node["color"], "skin.primary")
+                    self.assertEqual(node["track"], "skin.box")
                 self.assertNotEqual(node.get("type"), "texture")
                 for value in node.values():
                     verify(value)
@@ -43,6 +49,9 @@ class ContractsTest(unittest.TestCase):
                 expressions.append(node)
         verify(template)
         self.assertTrue(any("data.notification.progress" in e for e in expressions))
+        self.assertIn("=config.grid_options.rows != 1", expressions)
+        self.assertIn("=(config.grid_options.columns ?? 6) >= 4", expressions)
+        self.assertIn("=config.grid_options.rows == 1 ? size.disc * 0.75 : size.disc", expressions)
         for expression in expressions:
             for unwanted in ("state(", "entity(", "attr(", "now.", "{{"):
                 self.assertNotIn(unwanted, expression)

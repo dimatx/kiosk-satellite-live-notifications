@@ -12,6 +12,13 @@
   overlay scopes, Night widgets and Now Playing.
 - Require KS **2026.12.3+**, where `dashboard.card` shipped. Older hosts reject
   that capability; release 0.1.8 remains their overlay-only option.
+- Physical native-card testing corrected the progress track, content insets and
+  one-row/narrow layout. Actual picker, mirrored cards, rotation and empty/error
+  states were checked in an unsaved native editor draft with detached data.
+  A confirmed quiet window also covered real screen/saver transitions, supported
+  reloads, preview isolation and classic-overlay touch-through. Normal-view
+  simultaneous overlay/card and dialog layering remain unverified because the
+  fleet leader shares saved dashboards. No test state was retained.
 
 ## 0.1.8
 

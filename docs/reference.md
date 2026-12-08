@@ -49,6 +49,10 @@ the new card feed is explicitly off until enabled.
 The native information card uses the dashboard skin's surface, text, icon and
 spacing tokens. It shows one bounded label/state with an icon disc, optional
 completion bar and static live indicator. It has no tap/hold/double-tap actions.
+The default size is six columns by two rows. A one-row card uses a compact
+state-only layout with a smaller icon; widths below four columns omit the icon
+and live cue to keep the state bounded. Normal two-row cards keep the label and
+optional progress bar. Narrow text still ellipsizes.
 Overlay placement, Native/Glass material, text scale, motion, display scope,
 screensaver colors, hidden clock widgets and Now Playing suppression do not alter
 the card. Card rotation changes content without the overlay's roller animation.
@@ -339,9 +343,31 @@ They do **not** render
 Android views or replace testing in KS. Package verification checks the checksum,
 manifest identity, license, size limits, declared card-template bytes and actual
 DEX class definitions. Card templates were checked against the shipped KS
-2026.12.7 renderer contract; actual native-dashboard card rendering and card-picker
-acceptance have not yet been exercised on an isolated host. No production dashboard
-or device configuration was changed for this feature.
+2026.12.7 renderer contract. Bounded physical acceptance on KS 2026.12.7 used a
+unique temporary plugin ID, byte-identical production Java and detached sources,
+with native cards only in an **unsaved** native editor draft. The actual picker,
+two mirrored instances, rotation, 3/6/12-column and 1/2-row sizes, progress,
+empty/error/recovery, card switches and preview-data isolation were exercised.
+This caught and corrected a same-color progress track, missing content insets
+and clipped one-row content. No production plugin or saved test dashboard was
+installed or retained.
+
+The native editor covers the classic overlay, so this is **not** simultaneous
+normal-view card/overlay acceptance. The player/Night cases used detached SDK
+appearance events, not real playback or light changes. A concurrent external
+saved-dashboard change paused testing and was preserved. After a confirmed quiet
+window, three actual saver/dashboard cycles, three screen-off/on cycles and five
+supported plugin disable/enable reloads passed across the independent surfaces.
+The native card recovered without stale sample data, card taps remained passive,
+and visible Native/Glass classic overlays remained single; the Glass overlay
+passed touch through to safe native view navigation. Final temporary-state
+cleanup preserved the fresh saved dashboard, production plugin settings, host
+settings and fleet profiles exactly.
+
+Actual simultaneous normal-view visibility, dialog layering and other dashboard
+skins remain unverified: the only nonpropagating card test surface on this fleet
+leader was the unsaved editor. Whole-app frame timings were recorded, but do not
+establish a performance baseline or a rendering-corruption fix.
 
 Display formatting collapses whitespace in labels and values before the
 160-character limit, including multiline template indentation and Unicode spaces.
