@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.9
 
 - Add an optional native-dashboard information card using the same notification
   list, live selection and deduplicated HA sources. Card-only and both-surface
