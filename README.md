@@ -135,12 +135,12 @@ own Home Assistant connection. It never sees a Home Assistant token, calls a
 service, or sends data anywhere else. Its permissions are `overlay`, `host.read`
 and `dashboard.card`; the card publishes the same evaluated values to KS locally.
 
-## Related plugins
+## More Kiosk Satellite plugins
 
-[Navbar](https://github.com/dimatx/kiosk-satellite-navbar) moves between dashboards,
-menus and camera views. [Action Bar](https://github.com/dimatx/kiosk-satellite-action-bar)
-adds controls for lights, covers, locks and other entities. Both are optional;
-Live notifications works on its own.
+- [Navigation bar](https://github.com/dimatx/kiosk-satellite-navbar) — navigation for pages, menus and camera views.
+- [Action bar](https://github.com/dimatx/kiosk-satellite-action-bar) — controls for lights, shades, locks and more.
+- [Door card](https://github.com/dimatx/kiosk-satellite-door-card) — door and lock status at a glance.
+- [Leak card](https://github.com/dimatx/ks-leak-card) — leak and battery status at a glance.
 
 ## Credits
 
