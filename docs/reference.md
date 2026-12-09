@@ -35,15 +35,15 @@ reports it. Preview does not wake the display or start a screensaver.
 
 ## Native-dashboard card
 
-The card-capable package requires **KS 2026.12.3+**. This is a manifest capability
-boundary: older hosts reject `dashboard.card`, even if the setting is off.
-Use release **0.1.8** for overlay-only installations on KS 2026.10.42 through
-2026.12.2. Existing overlay settings keep their saved keys/defaults when upgrading;
-the new card feed is explicitly off until enabled.
+Automatic card support requires **KS 2026.12.8+**, which introduced the public
+card-visibility API. Release **0.1.9** remains the manual-switch option for
+KS 2026.12.3 through 2026.12.7; **0.1.8** is overlay-only for KS 2026.10.42 through
+2026.12.2. Existing overlay settings keep their saved keys/defaults when upgrading.
+The old saved `cardEnabled` choice is ignored: adding/showing a card now activates
+it automatically; removing/hiding all cards stops their independent feed.
 
-1. Enable **User interface > Enable dashboard card** in this plugin.
-2. Add **Live notifications** from the native dashboard's card picker.
-3. For card-only use, turn **Show overlay** off, not the plugin's main enable switch.
+1. Add **Live notifications** from the native dashboard's card picker.
+2. For card-only use, turn **Show overlay** off, not the plugin's main enable switch.
    Overlay preview stops, but the card continues with your real notification list.
 
 The native information card uses the dashboard skin's surface, text, icon and
@@ -73,18 +73,39 @@ Screen-off clears the live selection and sources; screen-on waits for fresh data
 Updates are deduplicated/coalesced within 200 ms, below the host's publication
 limit. Plugin stop relies on KS's session-owned card-data cleanup.
 
-Template cards have no attach/visibility callbacks. Consequently the independent
-card feed follows KS's **logical screen state**, not whether a card instance is
-currently mounted, covered, off-page or the app is backgrounded. It can start
-without an overlay view or screensaver snapshot. Turn **Enable dashboard card**
-off to stop this feed; an active live overlay may still need the same sources.
-Keep the plugin enabled for either surface.
+The plugin discovers both `getCardState` and `dashboard.cards` using `host.read`,
+subscribes before its initial read, and ignores snapshots superseded by an event
+or a stopped session. Only the `live-notification` key's **shown** count starts
+card work; placement alone does not. KS excludes off-page views, closed popups,
+screensaver-covered cards and backgrounded instances from shown counts.
+When no card is shown (or the logical screen is off), pending publication is
+canceled and old card data is removed. Card-only HA subscriptions and rotation
+stop; returning cards acquire fresh data. A live overlay keeps its shared
+subscriptions/rotation, and its suppression or sample preview cannot block a
+visible card. There is no polling and no hidden always-on compatibility fallback.
+Malformed visibility data or missing required APIs produce explicit plugin errors.
+Keep the plugin enabled for either surface. See the
+[official visibility contract](https://github.com/jxlarrea/kiosk-satellite-plugins/blob/7f527ea6a14606a33b8ff2c20407d443dbc06788/docs/dashboard-cards.md#know-when-the-cards-show).
+
+The automatic lifecycle is covered by deterministic controller regressions and
+26 recorded physical observations on His office with **KS 2026.12.8**. An isolated
+test plugin used byte-identical production sources, fictional HA inputs and the
+real native renderer, `getCardState` and `dashboard.cards` events. Startup/off-page,
+one/two/last instances, fresh recovery, overlay/preview independence, two real
+screensaver returns, screen off/wake and visible/hidden reloads passed. The traces
+contained no publications while no card was shown. Actual app-background and
+closed-popup transitions were not induced; those paths rely on the public host
+contract and zero-count controller tests, not physical acceptance claims.
+The temporary plugin/view were removed; saved dashboard content and revision,
+production packages/settings and original visible view were verified unchanged.
+The earlier detailed physical acceptance below applies separately to 0.1.9 on
+KS 2026.12.7.
 
 ## Find the right setting
 
 | Group | What it controls |
 | --- | --- |
-| User interface | Independent overlay/card switches, overlay scope, style, text/icon size |
+| User interface | Overlay switch, scope, style, text/icon size; cards activate automatically |
 | Notifications | What each row says, when it is relevant, and optional progress |
 | Screensaver | **Style on screensaver**: **Default**, **Native**, or **Glass** |
 | Rotation | Shared reading time and motion |
@@ -148,8 +169,8 @@ It waits for confirmed startup screen/screensaver state and appearance before
 showing over an active screensaver. Advertised API failures are reported in plugin
 status, not treated as normal day mode. Older supported hosts keep their existing
 behavior without unsupported appearance reads, subscriptions, or repeated warnings.
-The card capability raises the package minimum to KS 2026.12.3 independently of
-this appearance fallback.
+Automatic card visibility raises the package minimum to KS 2026.12.8 independently
+of this appearance fallback.
 See the [official API contract](https://github.com/jxlarrea/kiosk-satellite-plugins/blob/main/docs/ks-api.md#clock-night-mode).
 
 ## Behavior

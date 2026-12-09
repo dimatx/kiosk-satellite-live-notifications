@@ -50,6 +50,8 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
     private boolean running, shown, screenOn, screensaver, preview, previewSetting;
     private boolean foreground = true, overlayOnTop;
     private boolean cardActive;
+    private boolean cardStateSupported, cardStateKnown;
+    private int cardsShown, cardRevision;
     private Map<String, Object> lastCardData, pendingCardData;
     private long cardPublishedAt;
     private boolean hostApiReady, appearanceSupported, appearanceReady;
@@ -90,8 +92,10 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         chip = null;
         liveSelected = null;
         cardActive = false;
+        cardStateSupported = cardStateKnown = false;
+        cardsShown = cardRevision = 0;
         lastCardData = pendingCardData = null;
-        cardPublishedAt = 0;
+        cardPublishedAt = clock.now() - DashboardCard.PUBLISH_MS;
         sourceError = null;
         subscribed.clear();
         snapshots.clear();
@@ -107,8 +111,8 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
             host.subscribe("screensaver.state");
             host.subscribe("screensaver.view");
             host.subscribe("screen.state");
-            discoverAppearance();
-            readInitialState();
+            discoverHostApi();
+            if (runtimeError == null) readInitialState();
         } catch (RuntimeException | LinkageError error) {
             fault("Cannot initialize the supported KS overlay API", error);
         }
@@ -147,7 +151,7 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         });
     }
 
-    private void discoverAppearance() {
+    private void discoverHostApi() {
         int currentSession = session;
         host.executeCommand("getHostApi", Collections.emptyMap(), (ok, data, error) -> {
             synchronized (this) {
@@ -161,14 +165,42 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
                     }
                     appearanceSupported = ((List<?>) api.get("commands")).contains("getScreensaverAppearance")
                         && ((List<?>) api.get("events")).contains("screensaver.appearance");
+                    cardStateSupported = ((List<?>) api.get("commands")).contains("getCardState")
+                        && ((List<?>) api.get("events")).contains("dashboard.cards");
+                    if (!cardStateSupported) {
+                        throw new IllegalStateException("Automatic dashboard cards require KS 2026.12.8+"
+                            + " with getCardState and dashboard.cards");
+                    }
                     hostApiReady = true;
+                    int revision = cardRevision;
+                    host.subscribe("dashboard.cards");
+                    if (!running || currentSession != session || runtimeError != null) return;
+                    readCardState(revision);
+                    if (!running || currentSession != session || runtimeError != null) return;
                     if (appearanceSupported) {
                         host.subscribe("screensaver.appearance");
                         readAppearance();
                     }
                     refresh();
                 } catch (RuntimeException | LinkageError failure) {
-                    fault("Cannot initialize screensaver appearance", failure);
+                    fault("Cannot initialize KS host API", failure);
+                }
+            }
+        });
+    }
+
+    private void readCardState(int revision) {
+        int currentSession = session;
+        host.executeCommand("getCardState", Collections.emptyMap(), (ok, data, error) -> {
+            synchronized (this) {
+                if (!running || currentSession != session || runtimeError != null || revision != cardRevision) return;
+                try {
+                    if (!ok) throw new IllegalStateException("Cannot read dashboard card state: " + error);
+                    cardsShown = DashboardCard.shown(data);
+                    cardStateKnown = true;
+                    refresh();
+                } catch (RuntimeException | LinkageError failure) {
+                    fault("Cannot initialize dashboard card visibility", failure);
                 }
             }
         });
@@ -272,6 +304,12 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
                     appearance = ScreensaverAppearance.read(payload);
                     appearanceReady = true;
                     break;
+                case "ks.dashboard.cards":
+                    if (!cardStateSupported) return;
+                    cardRevision++;
+                    cardsShown = DashboardCard.shown(payload);
+                    cardStateKnown = true;
+                    break;
                 case "settings.page":
                     if (Boolean.FALSE.equals(payload.get("open"))) stopPreview();
                     break;
@@ -353,8 +391,8 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
             && !effectiveAppearance().widgetsHidden
             && !effectiveAppearance().fullScreenNowPlaying()
             && config.enabled && (preview || (config.allows(screensaver) && !config.entries.isEmpty()));
-        // Template cards have no per-instance visibility callback. Their explicit opt-in owns the feed.
-        cardActive = runtimeError == null && config != null && screenKnown && screenOn && config.cardEnabled;
+        cardActive = runtimeError == null && config != null && screenKnown && screenOn
+            && cardStateKnown && cardsShown > 0;
         boolean watch = cardActive || (active && !preview);
         syncSources(watch ? config.sources : Collections.emptySet());
         List<NotificationModel.Item> items = watch
@@ -399,13 +437,19 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
 
     private void updateCard() {
         if (runtimeError != null) return;
-        if ((config == null || !config.cardEnabled) && lastCardData == null && pendingCardData == null) return;
+        if (!cardStateKnown || cardsShown == 0 || !screenKnown || !screenOn) {
+            main.removeCallbacks(publishCard);
+            pendingCardData = null;
+            if (lastCardData != null) {
+                host.removeCardData(DashboardCard.KEY);
+                lastCardData = null;
+            }
+            return;
+        }
         String state;
         boolean error = configError != null;
         NotificationModel.Item item = cardActive && !error ? liveSelected : null;
         if (error) state = "Check plugin settings";
-        else if (!config.cardEnabled) state = "Enable dashboard card in plugin settings";
-        else if (!cardActive) state = "Waiting for the screen";
         else if (config.entries.isEmpty()) state = "Add notifications in plugin settings";
         else if (sourceError != null && item == null) {
             state = "Sources unavailable; check plugin settings";
@@ -415,7 +459,7 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         main.removeCallbacks(publishCard);
         if (pendingCardData.equals(lastCardData)) {
             pendingCardData = null;
-        } else if (lastCardData == null || clock.now() - cardPublishedAt >= DashboardCard.PUBLISH_MS) {
+        } else if (clock.now() - cardPublishedAt >= DashboardCard.PUBLISH_MS) {
             publishPendingCard();
         } else {
             main.postDelayed(publishCard, DashboardCard.PUBLISH_MS - (clock.now() - cardPublishedAt));
@@ -531,7 +575,8 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         } else if (config == null || config.entries.isEmpty()) {
             message = "Add a notification, or enable the sample-data preview to check placement.";
         } else if (!config.enabled) {
-            message = "Live overlay is off. Your screensaver settings are unchanged.";
+            message = !cardStateKnown ? "Waiting for Kiosk Satellite's dashboard card visibility."
+                : "Live overlay is off. Card sources pause while no Live notifications card is shown.";
         } else if (!screenOn || !foreground) {
             message = "Waiting for the screen and Kiosk Satellite to be visible. Live sources are paused.";
         } else if (!hostApiReady || (screensaver && appearanceSupported && !appearanceReady)) {
@@ -585,7 +630,7 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         snapshots.clear();
         shown = false;
         chip = null;
-        if (lastCardData != null || (config != null && config.cardEnabled)) {
+        if (lastCardData != null || (cardStateKnown && cardsShown > 0)) {
             try {
                 host.removeCardData(DashboardCard.KEY);
                 lastCardData = null;
@@ -611,6 +656,8 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         main.removeCallbacks(publishCard);
         lastCardData = pendingCardData = null;
         cardActive = false;
+        cardStateKnown = cardStateSupported = false;
+        cardsShown = 0;
         liveSelected = null;
         NotificationChip previous = chip;
         ActivityVisibility previousVisibility = activityVisibility;

@@ -5,7 +5,7 @@
   "name": "Live notifications",
   "version": "0.1.9",
   "icon": "icon.png",
-  "minAppVersion": "2026.12.3",
+  "minAppVersion": "2026.12.8",
   "minAndroidSdk": 26,
   "entryClass": "com.shymoose.livenotifications.LiveNotificationsPlugin",
   "description": "One Home Assistant notification at a time, as a native-dashboard card or floating overlay. Shared sources, configurable rotation, and passive KS styling.",
@@ -30,11 +30,6 @@
       "key": "enabled", "title": "Show overlay", "type": "boolean",
       "default": true, "group": "User interface",
       "description": "Show the floating notification chip in the scope below. Turning this off also stops overlay preview; dashboard cards work independently."
-    },
-    {
-      "key": "cardEnabled", "title": "Enable dashboard card", "type": "boolean",
-      "default": false, "group": "User interface",
-      "description": "Feed native dashboard cards from the same notification list and reading interval, independently of the overlay. Reads sources while the logical screen is on, even off-page. Leave off if no cards are in use."
     },
     {
       "key": "displayScope", "title": "Show on", "type": "select", "default": "Always",

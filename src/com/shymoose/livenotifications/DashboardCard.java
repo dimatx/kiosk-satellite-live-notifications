@@ -7,7 +7,38 @@ import java.util.Map;
 /** One session-wide snapshot; every native template instance reads the same live selection. */
 final class DashboardCard {
     static final String KEY = "notification";
+    static final String CARD_KEY = "live-notification";
     static final long PUBLISH_MS = 200;
+
+    static int shown(Object data) {
+        if (!(data instanceof Map)) throw new IllegalArgumentException("Expected a dashboard card state map");
+        Map<?, ?> state = (Map<?, ?>) data;
+        count(state, "placed");
+        count(state, "shown");
+        if (!(state.get("cards") instanceof Map)) throw new IllegalArgumentException("Expected dashboard card counts");
+        Map<?, ?> cards = (Map<?, ?>) state.get("cards");
+        int shown = 0;
+        for (Map.Entry<?, ?> entry : cards.entrySet()) {
+            if (!(entry.getKey() instanceof String) || !(entry.getValue() instanceof Map)) {
+                throw new IllegalArgumentException("Invalid dashboard card key or counts");
+            }
+            Map<?, ?> counts = (Map<?, ?>) entry.getValue();
+            count(counts, "placed");
+            int visible = count(counts, "shown");
+            if (CARD_KEY.equals(entry.getKey())) shown = visible;
+        }
+        return shown;
+    }
+
+    private static int count(Map<?, ?> data, String key) {
+        Object value = data.get(key);
+        if (!(value instanceof Number)) throw new IllegalArgumentException("Expected numeric card count: " + key);
+        double number = ((Number) value).doubleValue();
+        if (!Double.isFinite(number) || number < 0 || number > Integer.MAX_VALUE || number != Math.rint(number)) {
+            throw new IllegalArgumentException("Invalid card count: " + key);
+        }
+        return (int) number;
+    }
 
     static Map<String, Object> data(NotificationModel.Item item, String state, boolean error) {
         Map<String, Object> data = new LinkedHashMap<>();

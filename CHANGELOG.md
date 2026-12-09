@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- Make native-dashboard cards automatic; remove **Enable dashboard card**.
+  Showing a card starts its live feed, hiding the last one pauses card-only
+  sources/rotation and clears stale data, and returning cards refresh. The
+  independent **Show overlay** setting and shared live selection are preserved.
+  Previous saved card-enable choices no longer gate cards.
+- Require KS **2026.12.8+** for `getCardState` and `dashboard.cards`. Subscribe
+  before the first read, reject stale replies, and report invalid/missing API
+  state rather than keeping an always-on fallback. Release 0.1.9 remains the
+  manual-switch option for KS 2026.12.3–2026.12.7.
+- Shorten the card-picker description to **Live updates, one at a time.**
+- Verify automatic demand on His office running KS 2026.12.8, using isolated
+  fictional sources and real card-visibility events. Temporary test state was
+  removed and production settings/dashboard restoration verified.
+
 ## 0.1.9
 
 - Add an optional native-dashboard information card using the same notification

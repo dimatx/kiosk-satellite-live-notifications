@@ -42,7 +42,7 @@
           },
           {
             "type": "text",
-            "text": "=data.notification.value ?? 'Enable dashboard card in plugin settings'",
+            "text": "=data.notification.value ?? 'Waiting for live data'",
             "size": "=size.state",
             "weight": "semibold",
             "color": "skin.text",

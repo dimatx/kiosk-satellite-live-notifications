@@ -12,7 +12,7 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(MANIFEST["capabilities"], ["overlay", "host.read", "dashboard.card"])
         self.assertEqual(MANIFEST["commands"], [])
         self.assertEqual(MANIFEST["apiVersion"], 1)
-        self.assertEqual(MANIFEST["minAppVersion"], "2026.12.3")
+        self.assertEqual(MANIFEST["minAppVersion"], "2026.12.8")
         self.assertLess((ROOT / "kiosk-satellite-plugin.json").stat().st_size, 32768)
 
     def test_native_card_has_no_duplicate_sources_or_actions(self):
@@ -30,7 +30,7 @@ class ContractsTest(unittest.TestCase):
         settings = {s["key"]: s for s in MANIFEST["settings"]}
         self.assertEqual(settings["enabled"]["title"], "Show overlay")
         self.assertTrue(settings["enabled"]["default"])
-        self.assertFalse(settings["cardEnabled"]["default"])
+        self.assertNotIn("cardEnabled", settings)
         expressions = []
         def verify(node):
             if isinstance(node, dict):

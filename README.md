@@ -32,11 +32,11 @@ It can also be a native-dashboard card, with or without the overlay.
 
 ## Installation
 
-The card-capable package requires Kiosk Satellite **2026.12.3+**, Android
+Automatic card visibility requires Kiosk Satellite **2026.12.8+**, Android
 **8.0+**, and a KS connection to Home Assistant for live values.
-For older KS hosts, [0.1.8](https://github.com/dimatx/kiosk-satellite-live-notifications/releases/tag/v0.1.8)
-remains the overlay-only version (KS 2026.10.42+). Earlier hosts reject the new
-card capability; a runtime fallback cannot make the card-capable manifest install.
+For KS 2026.12.3–2026.12.7, [0.1.9](https://github.com/dimatx/kiosk-satellite-live-notifications/releases/tag/v0.1.9)
+retains the manual card switch. [0.1.8](https://github.com/dimatx/kiosk-satellite-live-notifications/releases/tag/v0.1.8)
+remains the overlay-only option for KS 2026.10.42–2026.12.2.
 
 [![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=dimatx/kiosk-satellite-live-notifications)
 
@@ -66,8 +66,8 @@ minutes pass.
 
 ### Native-dashboard card
 
-Turn on **User interface > Enable dashboard card**, then add **Live notifications**
-from the native dashboard's card picker. For card-only use, turn **Show overlay**
+Add **Live notifications** from the native dashboard's card picker.
+For card-only use, turn **Show overlay**
 off; leave the plugin itself enabled. This also stops overlay preview.
 
 The card shares your notification list, visibility rules and reading interval.
@@ -76,10 +76,10 @@ colors. When both surfaces are live they show the same selected notification;
 sample preview never reaches the card. Multiple cards mirror the same feed.
 With no matches the card keeps its grid space and shows a quiet empty state.
 
-The card feed is off by default. When enabled it reads sources while KS's logical
-screen is on, even if the dashboard is covered or another page is open: template
-cards do not provide instance-visibility callbacks. Turn **Enable dashboard card**
-off to stop that independent feed. See the [card reference](docs/reference.md#native-dashboard-card)
+Cards work automatically: their sources pause when none is on screen and refresh
+when a card returns. A live overlay can still use the same sources independently.
+There is no separate card-enable setting.
+See the [card reference](docs/reference.md#native-dashboard-card)
 for lifecycle and compatibility details.
 
 ## Notifications
@@ -104,7 +104,7 @@ for dryers, vacuums and vehicle arrival, including how to use entity attributes.
 
 | Group | What it controls |
 | --- | --- |
-| User interface | Overlay/card switches, overlay scope, Native/Glass style and text/icon size |
+| User interface | Overlay switch and scope, Native/Glass style and text/icon size |
 | Notifications | What each row says, when to show it and optional progress |
 | Screensaver | **Style on screensaver**: Default, Native or Glass |
 | Rotation | Reading time and motion |
