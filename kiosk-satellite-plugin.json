@@ -3,12 +3,12 @@
   "apiVersion": 1,
   "id": "ks-live-notifications",
   "name": "Live notifications",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "icon": "icon.png",
   "minAppVersion": "2026.12.18",
   "minAndroidSdk": 26,
   "entryClass": "com.shymoose.livenotifications.LiveNotificationsPlugin",
-  "description": "One Home Assistant notification at a time, as a native-dashboard card or floating overlay. Shared sources, configurable rotation, and passive KS styling.",
+  "description": "Live Home Assistant updates, one at a time, in a notification bar or dashboard card.",
   "author": "dimatx",
   "license": "Apache-2.0",
   "capabilities": ["overlay", "host.read", "dashboard.card"],
@@ -28,124 +28,122 @@
   "settings": [
     {
       "key": "enabled", "title": "Show overlay", "type": "boolean",
-      "default": true, "group": "User interface",
-      "description": "Show the floating notification chip in the scope below. Turning this off also stops overlay preview; dashboard cards work independently."
+      "default": true, "group": "Overlay",
+      "description": "Dashboard cards work even when the overlay is off."
     },
     {
       "key": "displayScope", "title": "Show on", "type": "select", "default": "Always",
-      "options": ["Always", "Screensaver only", "Dashboard only"], "group": "User interface",
-      "description": "Overlay only. Always shows on the dashboard and screensaver. Dashboard only excludes the screensaver and stays below KS menus and other native screens. Does not change screensaver settings."
+      "options": ["Always", "Screensaver only", "Dashboard only"], "group": "Overlay"
     },
     {
       "key": "style", "title": "Style", "type": "select", "default": "Native",
-      "options": ["Native", "Glass"], "group": "User interface",
-      "description": "Overlay only. Native follows Kiosk Satellite's theme, like Navbar and Action Bar. Glass uses the translucent dark chip with light text. Dashboard cards follow their dashboard skin."
+      "options": ["Native", "Glass"], "group": "Overlay",
+      "description": "Native follows the KS theme; Glass uses a dark translucent background."
     },
     {
       "key": "textScale", "title": "Text and icon size", "type": "number", "default": 100,
-      "min": 80, "max": 180, "step": 5, "unit": "%", "group": "User interface",
-      "description": "Overlay only, using At a Glance title/status proportions. To match it manually, use the same percentage as its Row scaling. This does not read or change stock settings."
+      "min": 80, "max": 180, "step": 5, "unit": "%", "group": "Overlay"
     },
     {
       "key": "entries", "title": "Notifications", "type": "list", "default": [],
       "group": "Notifications", "addTitle": "Add notification", "maxItems": 32, "duplicate": true,
-      "description": "Shown in this order when their visibility rules match. Use up to 16 different Home Assistant entities across enabled notifications; reused entities count once.",
+      "description": "Notifications rotate in this order; enabled notifications can use up to 16 different Home Assistant entities.",
       "row": {"title": "entity", "subtitle": "label"},
       "fields": [
         {"key": "enabled", "title": "Enabled", "type": "boolean", "default": true},
         {"key": "entity", "title": "Primary entity", "type": "entity", "required": true,
-         "description": "Provides the notification's name, icon and status text. Its state also decides when to show it, unless you choose different sources below."},
+         "description": "Provides the name, icon, status and visibility condition unless you choose other sources."},
         {"key": "label", "title": "Notification label", "type": "string",
-         "description": "Leave empty to use the entity's friendly name."},
+         "description": "Leave blank to use the entity's name."},
         {"key": "showState", "title": "Show state", "type": "boolean", "default": true,
-         "description": "Turn off to show only the notification label in the larger status text."},
+         "description": "Turn off to show just the name or label in larger text."},
         {"key": "advanced", "title": "Use different sources", "type": "boolean", "default": false,
-         "description": "Choose separate sources for status text, icon or visibility. Leave any source blank to use the primary entity. Turn off to use the primary entity for all three."},
-        {"key": "valueEntity", "title": "Status text source", "type": "entity",
+         "description": "Choose other entities for the status, icon or visibility condition."},
+        {"key": "valueEntity", "title": "Status source", "type": "entity",
          "visibleWhen": {"key": "advanced", "equals": true},
-         "description": "Changes the notification's text, not when it appears. Leave blank to use the primary entity."},
-        {"key": "valueAttribute", "title": "Status text attribute", "type": "string",
+         "description": "Leave blank to use the primary entity."},
+        {"key": "valueAttribute", "title": "Status attribute", "type": "string",
          "visibleWhen": {"key": "advanced", "equals": true},
-         "description": "Leave blank to show the status text source's state. To show one of that entity's attributes instead, enter its name, such as remaining if your entity provides it."},
+         "description": "Enter an attribute name, such as remaining, or leave blank to show the entity's state."},
         {"key": "iconEntity", "title": "Icon source", "type": "entity",
          "visibleWhen": {"key": "advanced", "equals": true},
-         "description": "Changes only the icon. Leave blank to use the primary entity's icon."},
+         "description": "Leave blank to use the primary entity's icon."},
         {"key": "conditionEntity", "title": "Visibility source", "type": "entity",
          "visibleWhen": {"key": "advanced", "equals": true},
-         "description": "The entity checked by Show when below. Does not change the status text. Leave blank to check the primary entity."},
+         "description": "Used by Show when; leave blank to check the primary entity."},
         {"key": "conditionAttribute", "title": "Visibility attribute", "type": "string",
          "visibleWhen": {"key": "advanced", "equals": true},
-         "description": "Leave blank to check the visibility source's state. To check one of that entity's attributes instead, enter its name, such as ready if your entity provides it."},
+         "description": "Enter an attribute name, such as ready, or leave blank to check the entity's state."},
         {"key": "rule", "title": "Show when", "type": "select", "default": "Available",
          "options": ["Available", "Equals", "Does not equal", "Greater than", "At least", "Less than", "At most"],
-         "description": "Checks the visibility source, or the primary entity by default. Available means the needed data can be read; unknown or unavailable data never matches."},
+         "description": "Unknown or unavailable data never matches."},
         {"key": "operand", "title": "Compare with", "type": "string", "required": true,
          "visibleWhen": {"key": "rule", "notEquals": "Available"},
-         "description": "Enter the state exactly as Home Assistant reports it, such as on, or a number such as 25.5. Letter case matters."},
+         "description": "Enter an exact state, such as on, or a number; state comparisons are case-sensitive."},
         {"key": "progressMode", "title": "Progress bar", "type": "select", "default": "Automatic",
          "options": ["Automatic", "Off", "On"],
-         "description": "Automatic detects a displayed percentage. Off keeps the bar hidden. On lets you choose a custom progress source, read as 0-100 percent."},
+         "description": "Automatic uses the status percentage; On lets you choose a progress source."},
         {"key": "progressEntity", "title": "Progress source", "type": "entity",
          "visibleWhen": {"key": "progressMode", "equals": "On"},
-         "description": "Leave blank to use the status text source. Choose a different entity to show completion separately from text such as time remaining. Progress must be from 0 to 100."},
+         "description": "Use a value from 0 to 100, or leave blank to use the status source."},
         {"key": "progressAttribute", "title": "Progress attribute", "type": "string",
          "visibleWhen": {"key": "progressMode", "equals": "On"},
-         "description": "To use an attribute of the progress source, enter its name, such as completion if available. Leave blank to use its state. If both progress fields are blank, the bar uses the same value as the status text."},
+         "description": "Enter an attribute name or leave blank for the entity's state; with neither progress field set, uses the status value."},
         {"key": "showPercentage", "title": "Show percentage text", "type": "boolean", "default": true,
          "visibleWhen": {"key": "progressMode", "notEquals": "Off"},
-         "description": "Turn off to let a valid bar replace matching percentage digits. Other status text stays; percentage text is retained if no valid bar is shown."},
+         "description": "Turn off to hide percentage text when the progress bar shows the same value."},
         {"key": "liveIndicator", "title": "Live indicator", "type": "boolean", "default": false,
-         "description": "A small light while this notification's sources are available. It softly pulses in the overlay unless Motion is None, and stays static in dashboard cards. The entity icon stays still."}
+         "description": "Show a small light while this notification's data is available."}
       ]
     },
     {
-      "key": "screensaverStyle", "title": "Style on screensaver", "type": "select", "default": "Default",
+      "key": "screensaverStyle", "title": "Notification style", "type": "select", "default": "Default",
       "options": ["Default", "Native", "Glass"], "group": "Screensaver",
-      "description": "Default follows Style in User interface. Native uses the KS theme; Glass uses the translucent dark chip. This changes only the notification, not your screensaver or clock."
+      "description": "Default uses the overlay's Style setting, not the screensaver's style."
     },
     {
       "key": "dwell", "title": "Time per notification", "type": "number", "default": 10,
       "min": 3, "max": 120, "step": 1, "unit": "s", "group": "Rotation",
-      "description": "Shared reading time for live overlay and dashboard cards."
+      "description": "Applies to the overlay and dashboard cards."
     },
     {
       "key": "motion", "title": "Motion", "type": "select", "default": "Roller",
       "options": ["Roller", "None"], "group": "Rotation",
-      "description": "Overlay only. Roller uses a clipped 580 ms cylinder roll and lets enabled live indicators pulse. None disables both animations; the light stays static. Android's disabled animations are respected too."
+      "description": "Roller gently rolls between notifications; None stops the roll and live indicator pulse."
     },
     {
-      "key": "anchor", "title": "Anchor", "type": "select", "default": "Bottom",
+      "key": "anchor", "title": "Position", "type": "select", "default": "Bottom",
       "options": ["Top left", "Top", "Top right", "Left", "Center", "Right", "Bottom left", "Bottom", "Bottom right"],
       "group": "Placement",
-      "description": "Manual placement only. The plugin cannot detect or automatically avoid clocks or widgets."
+      "description": "Position manually with preview to avoid covering clocks or widgets."
     },
     {
       "key": "offsetX", "title": "Horizontal offset", "type": "number", "default": 0,
       "input": "field",
       "min": -2048, "max": 2048, "step": 1, "unit": "dp", "group": "Placement",
-      "description": "Enter a whole number in dp. Positive moves right; negative moves left. KS keeps the chip on screen."
+      "description": "Positive moves right; negative moves left."
     },
     {
       "key": "offsetY", "title": "Vertical offset", "type": "number", "default": -32,
       "input": "field",
       "min": -2048, "max": 2048, "step": 1, "unit": "dp", "group": "Placement",
-      "description": "Enter a whole number in dp. Positive moves down; negative moves up."
+      "description": "Positive moves down; negative moves up."
     },
     {
       "key": "widthMode", "title": "Width", "type": "select", "default": "Adaptive",
       "options": ["Adaptive", "Custom"], "group": "Placement",
-      "description": "Adaptive uses 480 dp in landscape and 320 dp in portrait, capped by available space. Custom keeps your chosen width."
+      "description": "Adaptive fits the screen; Custom lets you choose a width."
     },
     {
-      "key": "width", "title": "Custom chip width", "type": "number", "default": 320,
+      "key": "width", "title": "Custom width", "type": "number", "default": 320,
       "min": 220, "max": 640, "step": 10, "unit": "dp", "group": "Placement",
       "visibleWhen": {"key": "widthMode", "equals": "Custom"},
-      "description": "Fixed width across notifications, capped by available screen space. Follows KS Scale UI."
+      "description": "Limited to the available screen space."
     },
     {
-      "key": "preview", "title": "Preview sample notifications", "type": "boolean",
+      "key": "preview", "title": "Preview notifications", "type": "boolean",
       "default": false, "group": "Placement",
-      "description": "Overlay samples only, never card data; Show overlay must be on. Stops when switched off, settings close, the screen turns off, full-screen Now Playing is reported, or after two minutes. Does not start or replace a screensaver."
+      "description": "Show sample notifications for up to two minutes; requires Show overlay."
     }
   ],
   "commands": []

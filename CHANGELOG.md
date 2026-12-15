@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.12
+
+- Simplify settings labels and help, and clarify that the default screensaver
+  notification style follows the overlay style, not the stock screensaver.
+  Saved settings and behavior are unchanged.
+
 ## 0.1.11
 
 - Dashboard cards keep their Home Assistant sources while a card is placed on any

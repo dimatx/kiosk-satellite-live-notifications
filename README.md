@@ -58,8 +58,8 @@ stable versions.
 1. Open **Live notifications** and choose **Add notification**.
 2. Pick a **Primary entity**. Leave **Use different sources** off to use its
    name, icon and state, then choose when it should show.
-3. Under **User interface**, leave **Show overlay** on, then choose **Show on** and **Style**.
-4. Under **Placement**, turn on **Preview sample notifications** to position the
+3. Under **Overlay**, leave **Show overlay** on, then choose **Show on** and **Style**.
+4. Under **Placement**, turn on **Preview notifications** to position the
    chip. It uses clearly labeled sample data, even when your real conditions don't match.
 5. Turn preview off. Your eligible notifications now appear in the chosen scope.
 
@@ -112,13 +112,14 @@ for dryers, vacuums and vehicle arrival, including how to use entity attributes.
 
 | Group | What it controls |
 | --- | --- |
-| User interface | Overlay switch and scope, Native/Glass style and text/icon size |
+| Overlay | Overlay switch and scope, Native/Glass style and text/icon size |
 | Notifications | What each row says, when to show it and optional progress |
-| Screensaver | **Style on screensaver**: Default, Native or Glass |
+| Screensaver | **Notification style**: Default, Native or Glass |
 | Rotation | Reading time and motion |
 | Placement | Position, offsets, width and sample preview |
 
-**Style on screensaver > Default** inherits your general **Style**. Position,
+**Screensaver > Notification style > Default** inherits **Overlay > Style**,
+not the stock screensaver's style. Position,
 size and rotation stay shared. On **KS 2026.11.1 or newer**, both Native and Glass
 automatically follow the clock's active Night mode colors. When the clock hides
 widgets at night, the overlay hides too. Normal colors return when Night

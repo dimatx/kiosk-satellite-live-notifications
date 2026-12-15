@@ -11,10 +11,10 @@ and development checks.
 2. Leave **Use different sources** off. Choose **Show when**: `Available` shows
    while all required data is usable. Exact state comparisons or numeric thresholds
    can restrict visibility.
-3. Under **User interface**, leave **Show overlay** on and choose
+3. Under **Overlay**, leave **Show overlay** on and choose
    **Show on**: **Always**, **Screensaver only**, or **Dashboard only**.
    The default is **Always**. **Style > Native** uses KS's own card and theme.
-4. Under **Placement**, enable **Preview sample notifications** and adjust the anchor,
+4. Under **Placement**, enable **Preview notifications** and adjust the position,
    offsets and width. Samples are explicitly labeled `Preview` and do not read HA.
 5. Turn preview off. Eligible notifications appear in your chosen display scope.
    No HA service calls or changes to your screensaver are needed.
@@ -147,16 +147,17 @@ pre-test baseline. This was acceptance testing, not a production plugin rollout.
 
 | Group | What it controls |
 | --- | --- |
-| User interface | Overlay switch, scope, style, text/icon size; cards activate automatically |
+| Overlay | Overlay switch, scope, style, text/icon size; cards activate automatically |
 | Notifications | What each row says, when it is relevant, and optional progress |
-| Screensaver | **Style on screensaver**: **Default**, **Native**, or **Glass** |
+| Screensaver | **Notification style**: **Default**, **Native**, or **Glass** |
 | Rotation | Shared reading time and motion |
 | Placement | Shared position/width and sample preview |
 
 **Native** uses the KS card surface, typeface and theme colors, consistent with
 Navbar and Action Bar. **Glass** is the translucent dark chip with light text,
 useful over photos. It does not blur or inspect the screen behind it.
-**Style on screensaver > Default** follows the general **Style**. Changing style
+**Screensaver > Notification style > Default** follows **Overlay > Style**,
+not the stock screensaver's style. Changing style
 does not duplicate or change placement, size, motion or rotation. Clock Night
 mode can tint either material as described below; it does not change your saved
 style preference.
@@ -277,7 +278,7 @@ See the [official API contract](https://github.com/jxlarrea/kiosk-satellite-plug
 ### Optional sources and conditions
 
 Each row has an optional **Notification label**. **Use different sources** reveals
-**Status text source** and its attribute, **Icon source**, then **Visibility source**
+**Status source** and its attribute, **Icon source**, then **Visibility source**
 and its attribute immediately before **Show when** / **Compare with**. Progress
 controls follow together. Blank sources use the **Primary entity**, not each other.
 Turning different sources off ignores their saved values without deleting them.
@@ -323,7 +324,7 @@ entities and attributes your own integrations provide.
 | Notification | Status text | Visibility | Progress |
 | --- | --- | --- | --- |
 | Dryer | Primary entity reports `24 min remaining`; no override needed | Optionally choose its completion sensor as **Visibility source**, **Show when > Less than**, **Compare with > 100** | **Progress bar > On**, **Progress source** = the completion sensor, reporting 0–100 |
-| Vacuum | Primary entity is the vacuum. Enable different sources and choose a status sensor reporting `Cleaning - bedroom` as **Status text source** | Keep the vacuum as the visibility source and compare its state with `cleaning` | Choose its separate 0–100 cleaning-progress sensor |
+| Vacuum | Primary entity is the vacuum. Enable different sources and choose a status sensor reporting `Cleaning - bedroom` as **Status source** | Keep the vacuum as the visibility source and compare its state with `cleaning` | Choose its separate 0–100 cleaning-progress sensor |
 | Vehicle arrival | A status/ETA sensor reports `12 min` or `Arrived` | **Available** keeps the arrived state eligible while that source remains valid | Choose a separate trip-completion sensor; arrival can report exactly 100 |
 
 Trip completion is **not** inferred from ETA minutes. The plugin does not invent

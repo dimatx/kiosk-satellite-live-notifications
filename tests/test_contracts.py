@@ -59,7 +59,7 @@ class ContractsTest(unittest.TestCase):
     def test_settings_schema(self):
         groups = [field["group"] for field in MANIFEST["settings"]]
         self.assertEqual(list(dict.fromkeys(groups)),
-                         ["User interface", "Notifications", "Screensaver", "Rotation", "Placement"])
+                         ["Overlay", "Notifications", "Screensaver", "Rotation", "Placement"])
         self.assertEqual(sum(a != b for a, b in zip(groups, groups[1:])), 4)
         def verify(fields):
             previous = set()
@@ -93,7 +93,6 @@ class ContractsTest(unittest.TestCase):
             self.assertEqual(field["default"], default)
             self.assertEqual((field["min"], field["max"], field["step"]), (-2048, 2048, 1))
             self.assertEqual(field["unit"], "dp")
-            self.assertIn("whole number", field["description"])
         self.assertEqual([field["key"] for field in MANIFEST["settings"]
                           if field.get("input") == "field"], ["offsetX", "offsetY"])
 
@@ -127,9 +126,9 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(settings["textScale"]["default"], 100)
         self.assertEqual(settings["motion"]["title"], "Motion")
         self.assertEqual(settings["motion"]["options"], ["Roller", "None"])
-        self.assertIn("light stays static", settings["motion"]["description"])
+        self.assertIn("live indicator pulse", settings["motion"]["description"])
         self.assertEqual(fields["progressMode"]["options"], ["Automatic", "Off", "On"])
-        self.assertIn("custom progress source", fields["progressMode"]["description"])
+        self.assertIn("choose a progress source", fields["progressMode"]["description"])
         self.assertEqual(fields["showPercentage"]["visibleWhen"],
                          {"key": "progressMode", "notEquals": "Off"})
         self.assertTrue(fields["showPercentage"]["default"])
@@ -138,12 +137,12 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(settings["displayScope"]["default"], "Always")
         self.assertEqual(settings["displayScope"]["options"],
                          ["Always", "Screensaver only", "Dashboard only"])
-        self.assertEqual(settings["style"]["group"], "User interface")
+        self.assertEqual(settings["style"]["group"], "Overlay")
         self.assertEqual(settings["style"]["title"], "Style")
         self.assertEqual(settings["style"]["default"], "Native")
         self.assertEqual(settings["style"]["options"], ["Native", "Glass"])
         self.assertEqual(settings["screensaverStyle"]["group"], "Screensaver")
-        self.assertEqual(settings["screensaverStyle"]["title"], "Style on screensaver")
+        self.assertEqual(settings["screensaverStyle"]["title"], "Notification style")
         self.assertEqual(settings["screensaverStyle"]["options"],
                          ["Default", "Native", "Glass"])
         self.assertEqual(settings["screensaverStyle"]["default"], "Default")
@@ -190,7 +189,7 @@ class ContractsTest(unittest.TestCase):
         by_key = {field["key"]: field for field in fields}
         for key, title in (
             ("entity", "Primary entity"), ("label", "Notification label"),
-            ("valueEntity", "Status text source"), ("valueAttribute", "Status text attribute"),
+            ("valueEntity", "Status source"), ("valueAttribute", "Status attribute"),
             ("iconEntity", "Icon source"), ("conditionEntity", "Visibility source"),
             ("conditionAttribute", "Visibility attribute"), ("progressEntity", "Progress source"),
         ):
@@ -204,7 +203,7 @@ class ContractsTest(unittest.TestCase):
                 self.assertNotIn(jargon, copy.lower())
         for key in ("valueAttribute", "conditionAttribute", "progressAttribute"):
             help_text = by_key[key]["description"]
-            self.assertIn("Leave blank", help_text)
+            self.assertIn("leave blank", help_text.lower())
             self.assertIn("state", help_text)
             self.assertIn("attribute", help_text)
         self.assertIn("0 to 100", by_key["progressEntity"]["description"])
