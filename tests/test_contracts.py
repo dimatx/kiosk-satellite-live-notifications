@@ -12,7 +12,7 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(MANIFEST["capabilities"], ["overlay", "host.read", "dashboard.card"])
         self.assertEqual(MANIFEST["commands"], [])
         self.assertEqual(MANIFEST["apiVersion"], 1)
-        self.assertEqual(MANIFEST["minAppVersion"], "2026.12.8")
+        self.assertEqual(MANIFEST["minAppVersion"], "2026.12.18")
         self.assertLess((ROOT / "kiosk-satellite-plugin.json").stat().st_size, 32768)
 
     def test_native_card_has_no_duplicate_sources_or_actions(self):
@@ -49,7 +49,7 @@ class ContractsTest(unittest.TestCase):
                 expressions.append(node)
         verify(template)
         self.assertTrue(any("data.notification.progress" in e for e in expressions))
-        self.assertIn("=config.grid_options.rows != 1", expressions)
+        self.assertIn("=config.grid_options.rows != 1 && data.notification.showState != false", expressions)
         self.assertIn("=(config.grid_options.columns ?? 6) >= 4", expressions)
         self.assertIn("=config.grid_options.rows == 1 ? size.disc * 0.75 : size.disc", expressions)
         for expression in expressions:
@@ -72,7 +72,7 @@ class ContractsTest(unittest.TestCase):
                     self.assertEqual(len(condition), 2)
                 previous.add(field["key"])
                 if field["type"] == "list":
-                    self.assertLessEqual(len(field["fields"]), 16)
+                    self.assertLessEqual(len(field["fields"]), 32)
                     self.assertLessEqual(field["maxItems"], 32)
                     row_keys = {item["key"] for item in field["fields"]}
                     self.assertIn(field["row"]["title"], row_keys)
@@ -181,7 +181,7 @@ class ContractsTest(unittest.TestCase):
         entries = next(field for field in MANIFEST["settings"] if field["key"] == "entries")
         fields = entries["fields"]
         self.assertEqual([field["key"] for field in fields], [
-            "enabled", "entity", "label", "advanced",
+            "enabled", "entity", "label", "showState", "advanced",
             "valueEntity", "valueAttribute", "iconEntity",
             "conditionEntity", "conditionAttribute", "rule", "operand",
             "progressMode", "progressEntity", "progressAttribute", "showPercentage",
@@ -208,6 +208,24 @@ class ContractsTest(unittest.TestCase):
             self.assertIn("state", help_text)
             self.assertIn("attribute", help_text)
         self.assertIn("0 to 100", by_key["progressEntity"]["description"])
+
+    def test_label_only_uses_existing_status_role_on_both_surfaces(self):
+        entries = next(field for field in MANIFEST["settings"] if field["key"] == "entries")
+        field = next(field for field in entries["fields"] if field["key"] == "showState")
+        self.assertEqual((field["type"], field["default"], field["title"]), ("boolean", True, "Show state"))
+        self.assertNotIn("visibleWhen", field)
+        chip = (ROOT / "src/com/shymoose/livenotifications/NotificationChip.java").read_text()
+        self.assertIn("label.setVisibility(item.showState ? VISIBLE : GONE)", chip)
+        self.assertIn("value.setText(item.statusText())", chip)
+        self.assertIn("valueSize.topMargin = item.showState ? theme.px(4) : 0", chip)
+        self.assertIn("setContentDescription(next.description())", chip)
+        self.assertNotIn('next.label + ", " + next.value', chip)
+        template = json.loads((ROOT / "assets/cards/live-notification.json").read_text())
+        heading, status, progress = template["child"]["children"][1]["children"]
+        self.assertEqual(heading["visible"], "=config.grid_options.rows != 1 && data.notification.showState != false")
+        self.assertNotIn("visible", status)
+        self.assertEqual((status["size"], status["weight"]), ("=size.state", "semibold"))
+        self.assertNotIn("showState", progress["visible"])
 
     def test_notification_rows_use_standard_duplicate_control(self):
         entries = next(field for field in MANIFEST["settings"] if field["key"] == "entries")

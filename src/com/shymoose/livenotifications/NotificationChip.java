@@ -126,6 +126,7 @@ final class NotificationChip extends FrameLayout {
             return;
         }
         boolean changed = item != null && item.id != next.id;
+        setContentDescription(next.description());
         boolean wasVisible = getVisibility() == VISIBLE;
         if (!changed && transition != null && motion && ValueAnimator.areAnimatorsEnabled()) {
             item = next;
@@ -141,7 +142,6 @@ final class NotificationChip extends FrameLayout {
             current.bind(next);
             current.setVisibility(VISIBLE);
             outgoing.setVisibility(INVISIBLE);
-            setContentDescription(next.label + ", " + next.value);
             return;
         }
         Row old = current;
@@ -172,7 +172,6 @@ final class NotificationChip extends FrameLayout {
             }
         });
         transition.start();
-        setContentDescription(next.label + ", " + next.value);
     }
 
     private void finishTransition() {
@@ -298,7 +297,11 @@ final class NotificationChip extends FrameLayout {
         void bind(NotificationModel.Item item) {
             bound = item;
             label.setText(item.label);
-            value.setText(item.value);
+            label.setVisibility(item.showState ? VISIBLE : GONE);
+            value.setText(item.statusText());
+            LinearLayout.LayoutParams valueSize = (LinearLayout.LayoutParams) value.getLayoutParams();
+            valueSize.topMargin = item.showState ? theme.px(4) : 0;
+            value.setLayoutParams(valueSize);
             progress.setProgress(item.progress);
             Drawable drawable = theme.icon(item.icon, "onSurface");
             if (drawable == null) drawable = theme.icon("mdi:information-outline", "onSurface");

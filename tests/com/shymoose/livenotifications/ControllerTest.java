@@ -37,6 +37,7 @@ public final class ControllerTest {
         dashboardCardVisibilityRaces();
         dashboardCardVisibilityValidation();
         dashboardCardSharedDemand();
+        labelOnlyCardAndOverlay();
         stopAndRestart();
         System.out.println("ControllerTest: " + checkCount() + " lifecycle assertions passed");
     }
@@ -1019,6 +1020,45 @@ public final class ControllerTest {
         f.cards(2, 0);
         check(f.host.entities().isEmpty() && selected(f.plugin).label.startsWith("Preview - "),
             "hiding last card releases only live work and leaves preview running");
+        f.plugin.stop();
+    }
+
+    private static void labelOnlyCardAndOverlay() throws Exception {
+        Map<String, Object> first = row("sensor.a");
+        first.putAll(map("showState", false, "label", "Laundry ready", "progressMode", "Off"));
+        Map<String, Object> second = row("sensor.b");
+        second.putAll(map("showState", false, "label", "Arrival", "progressMode", "Off"));
+        Fixture f = new Fixture(Arrays.asList(first, second));
+        f.active();
+        f.cards(2, 2);
+        f.entity("sensor.a", "available", "one");
+        f.entity("sensor.b", "available", "two");
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(selected(f.plugin).statusText().equals("Laundry ready")
+            && f.host.cardData.get("value").equals("Laundry ready") && f.host.entities().size() == 2,
+            "both surfaces use promoted label and keep shared deduplicated sources");
+        int published = f.host.cardPublishes;
+        f.entity("sensor.a", "available", "changed but not displayed");
+        f.scheduler.advance(4000);
+        check(f.host.cardPublishes == published && selected(f.plugin).id == 0,
+            "hidden state-only updates do not republish unchanged card or reset dwell");
+        f.scheduler.advance(5800);
+        check(selected(f.plugin).id == 1 && f.host.cardData.get("value").equals("Arrival"),
+            "label-only rows retain configured-order ten-second rotation");
+        f.cards(2, 0);
+        check(f.host.entities().size() == 2 && selected(f.plugin).statusText().equals("Arrival"),
+            "hiding label-only card leaves live overlay untouched");
+        f.settings.put("enabled", false);
+        f.plugin.configure(f.settings);
+        check(f.host.entities().isEmpty() && f.scheduler.pending() == 0,
+            "label-only presentation cannot bypass automatic producer release");
+        f.cards(2, 1);
+        f.entity("sensor.a", "disconnected", null);
+        f.entity("sensor.b", "disconnected", null);
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(f.host.statusError && f.host.cardData.get("value").equals("Sources unavailable; check plugin settings")
+            && Boolean.TRUE.equals(f.host.cardData.get("showState")),
+            "label-only input failures still publish normal explicit error content");
         f.plugin.stop();
     }
 

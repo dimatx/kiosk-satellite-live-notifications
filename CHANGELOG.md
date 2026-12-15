@@ -1,20 +1,30 @@
 # Changelog
 
-## Unreleased
+## 0.1.10
 
+- Add per-notification **Show state**, on by default. Turning it off shows the
+  friendly name/custom label once in the main status styling, in overlays and
+  dashboard cards, without changing source rules, progress or live rotation.
+- Require KS **2026.12.18+**, the first released host with the higher list-row
+  field limit needed by this seventeenth field
+  ([upstream fix](https://github.com/jxlarrea/kiosk-satellite/issues/1925)).
 - Make native-dashboard cards automatic; remove **Enable dashboard card**.
   Showing a card starts its live feed, hiding the last one pauses card-only
   sources/rotation and clears stale data, and returning cards refresh. The
   independent **Show overlay** setting and shared live selection are preserved.
   Previous saved card-enable choices no longer gate cards.
-- Require KS **2026.12.8+** for `getCardState` and `dashboard.cards`. Subscribe
+- Use KS's `getCardState` and `dashboard.cards` APIs (introduced in 2026.12.8). Subscribe
   before the first read, reject stale replies, and report invalid/missing API
   state rather than keeping an always-on fallback. Release 0.1.9 remains the
-  manual-switch option for KS 2026.12.3–2026.12.7.
+  manual-switch option for KS 2026.12.3–2026.12.17.
 - Shorten the card-picker description to **Live updates, one at a time.**
 - Verify automatic demand on His office running KS 2026.12.8, using isolated
   fictional sources and real card-visibility events. Temporary test state was
   removed and production settings/dashboard restoration verified.
+- Verify label-only Native/Glass overlays, normal/compact/narrow cards and shared
+  lifecycle on released KS 2026.12.18, including a user-performed native editor
+  toggle/save. Isolated fictional test data and temporary state were removed;
+  production packages, settings, dashboards and profiles were unchanged.
 
 ## 0.1.9
 

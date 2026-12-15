@@ -44,7 +44,8 @@ final class DashboardCard {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("active", item != null);
         data.put("label", item == null ? "Live notifications" : item.label);
-        data.put("value", item == null ? state : item.value);
+        data.put("value", item == null ? state : item.statusText());
+        data.put("showState", item == null || item.showState);
         data.put("icon", item == null ? (error ? "mdi:alert-circle-outline" : "mdi:bell-outline") : item.icon);
         data.put("progress", item == null || item.progress == null ? null : item.progress / 100.0);
         data.put("live", item != null && item.liveIndicator);

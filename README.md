@@ -32,10 +32,13 @@ It can also be a native-dashboard card, with or without the overlay.
 
 ## Installation
 
-Automatic card visibility requires Kiosk Satellite **2026.12.8+**, Android
+Requires Kiosk Satellite **2026.12.18+**, Android
 **8.0+**, and a KS connection to Home Assistant for live values.
-For KS 2026.12.3–2026.12.7, [0.1.9](https://github.com/dimatx/kiosk-satellite-live-notifications/releases/tag/v0.1.9)
-retains the manual card switch. [0.1.8](https://github.com/dimatx/kiosk-satellite-live-notifications/releases/tag/v0.1.8)
+The per-notification **Show state** setting needs the higher settings-field
+limit first released in KS 2026.12.18.
+For KS 2026.12.3–2026.12.17, [0.1.9](https://github.com/dimatx/kiosk-satellite-live-notifications/releases/tag/v0.1.9)
+retains the manual card switch and label-plus-state display.
+[0.1.8](https://github.com/dimatx/kiosk-satellite-live-notifications/releases/tag/v0.1.8)
 remains the overlay-only option for KS 2026.10.42–2026.12.2.
 
 [![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=dimatx/kiosk-satellite-live-notifications)
@@ -87,6 +90,10 @@ for lifecycle and compatibility details.
 A notification starts with one entity. **Show when** can check availability, an
 exact state, or a numeric comparison. For example, use the dryer's running state
 to decide when to show it, and its remaining-time sensor for the text.
+
+Leave **Show state** on for the usual label and state. Turn it off to show only
+the entity's friendly name or your **Notification label**, in the larger status
+text. Visibility rules, icons and progress bars still work the same way.
 
 On supporting KS hosts, open an existing row and choose **Duplicate**, edit the
 copy, then **Save** to append it. The original stays unchanged; the option is

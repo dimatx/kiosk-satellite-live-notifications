@@ -34,7 +34,7 @@
         "children": [
           {
             "type": "text",
-            "visible": "=config.grid_options.rows != 1",
+            "visible": "=config.grid_options.rows != 1 && data.notification.showState != false",
             "text": "=data.notification.label ?? 'Live notifications'",
             "size": "=size.name",
             "color": "skin.muted",

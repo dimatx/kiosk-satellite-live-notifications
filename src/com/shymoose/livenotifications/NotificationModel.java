@@ -112,7 +112,7 @@ final class NotificationModel {
         final String entity, label, iconEntity, valueEntity, valueAttribute;
         final String conditionEntity, conditionAttribute, rule, operand;
         final String progressMode, progressEntity, progressAttribute;
-        final boolean liveIndicator, showPercentage;
+        final boolean liveIndicator, showPercentage, showState;
         final BigDecimal numericOperand;
 
         Entry(int id, Map<?, ?> row) {
@@ -142,6 +142,7 @@ final class NotificationModel {
             progressAttribute = progressOverride.isEmpty() && attribute.isEmpty() ? valueAttribute : attribute;
             liveIndicator = bool(row, "liveIndicator", false);
             showPercentage = bool(row, "showPercentage", true);
+            showState = bool(row, "showState", true);
         }
 
         String problem(Map<String, Snapshot> snapshots) {
@@ -187,7 +188,7 @@ final class NotificationModel {
                     .replaceFirst("^[-:|]\\s+", "").replaceFirst("\\s*[-:|]$", "").trim();
             }
             return new Item(id, clean(title), formatted, iconName,
-                completion, liveIndicator && problem(snapshots) == null);
+                completion, liveIndicator && problem(snapshots) == null, showState);
         }
     }
 
@@ -221,20 +222,29 @@ final class NotificationModel {
         final int id;
         final String label, value, icon;
         final Double progress;
-        final boolean liveIndicator;
+        final boolean liveIndicator, showState;
 
         Item(int id, String label, String value, String icon) {
             this(id, label, value, icon, NotificationModel.progress(value, null), false);
         }
 
         Item(int id, String label, String value, String icon, Double progress, boolean liveIndicator) {
+            this(id, label, value, icon, progress, liveIndicator, true);
+        }
+
+        Item(int id, String label, String value, String icon, Double progress, boolean liveIndicator, boolean showState) {
             this.id = id;
             this.label = label;
             this.value = value;
             this.icon = icon;
             this.progress = progress;
             this.liveIndicator = liveIndicator;
+            this.showState = showState;
         }
+
+        String statusText() { return showState ? value : label; }
+
+        String description() { return showState ? label + ", " + value : label; }
     }
 
     static List<Item> eligible(Config config, Map<String, Snapshot> snapshots, Locale locale) {

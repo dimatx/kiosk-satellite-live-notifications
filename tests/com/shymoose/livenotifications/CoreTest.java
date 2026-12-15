@@ -21,6 +21,7 @@ public final class CoreTest {
         percentageProgress();
         configurableProgressAndIndicator();
         optionalPercentageText();
+        optionalStateText();
         orderedRotation();
         System.out.println("CoreTest: " + checks + " assertions passed");
     }
@@ -432,6 +433,74 @@ public final class CoreTest {
         states.put("sensor.progress", snapshot("available", "24 min remaining", map()));
         check(config(Collections.singletonList(row)).entries.get(0).evaluate(states, Locale.US).value.equals("24 min remaining"),
             "separate progress never removes remaining-time text");
+    }
+
+    private static void optionalStateText() {
+        Map<String, Object> row = row("sensor.progress");
+        Map<String, NotificationModel.Snapshot> states = states("sensor.progress",
+            snapshot("available", "65", map("friendly_name", "Laundry ready", "unit_of_measurement", "%")));
+        NotificationModel.Item legacy = config(Collections.singletonList(row)).entries.get(0).evaluate(states, Locale.US);
+        check(legacy.showState && legacy.statusText().equals("65 %") && legacy.description().equals("Laundry ready, 65 %"),
+            "missing Show state preserves old state formatting and accessibility");
+        row.put("showState", true);
+        check(config(Collections.singletonList(row)).entries.get(0).evaluate(states, Locale.US).statusText().equals(legacy.value),
+            "explicit Show state on preserves old output");
+        row.put("showState", false);
+        NotificationModel.Config hidden = config(Collections.singletonList(row));
+        NotificationModel.Item item = hidden.entries.get(0).evaluate(states, Locale.US);
+        check(!item.showState && item.statusText().equals("Laundry ready") && item.description().equals("Laundry ready"),
+            "friendly name is promoted once and hidden state is not announced");
+        check(item.value.equals("65 %") && item.progress == 65 && hidden.sources.size() == 1,
+            "presentation choice preserves formatted source value, automatic progress and deduplication");
+        Map<String, Object> data = DashboardCard.data(item, "", false);
+        check(data.get("value").equals("Laundry ready") && Boolean.FALSE.equals(data.get("showState"))
+            && data.get("progress").equals(.65), "card uses promoted status with hidden heading and unchanged progress");
+        row.put("label", "  Dryer\nfinished  ");
+        item = config(Collections.singletonList(row)).entries.get(0).evaluate(states, Locale.US);
+        check(item.statusText().equals("Dryer finished") && item.description().equals("Dryer finished"),
+            "custom label uses existing sanitization before promotion");
+        row.put("label", "");
+        states.put("sensor.progress", snapshot("available", "65", map("unit_of_measurement", "%")));
+        check(config(Collections.singletonList(row)).entries.get(0).evaluate(states, Locale.US).statusText().equals("sensor.progress"),
+            "missing friendly name promotes existing entity-id fallback");
+        row.put("showPercentage", false);
+        check(config(Collections.singletonList(row)).entries.get(0).evaluate(states, Locale.US).statusText().equals("sensor.progress"),
+            "saved percentage-text suppression cannot erase promoted label");
+        row.put("advanced", true);
+        row.put("valueEntity", "sensor.value");
+        row.put("conditionEntity", "sensor.condition");
+        row.put("rule", "Equals");
+        row.put("operand", "running");
+        states.put("sensor.value", snapshot("available", "42%", map()));
+        states.put("sensor.condition", snapshot("available", "idle", map()));
+        NotificationModel.Config raw = config(Collections.singletonList(row));
+        check(raw.entries.get(0).evaluate(states, Locale.US) == null && raw.sources.size() == 3,
+            "hiding state still checks raw independent condition and keeps all source dependencies");
+        states.put("sensor.condition", snapshot("available", "running", map()));
+        check(raw.entries.get(0).evaluate(states, Locale.US).progress == 42,
+            "hiding status text preserves raw automatic percentage detection");
+        row.putAll(map("progressMode", "On", "progressEntity", "sensor.completion",
+            "rule", "Greater than", "operand", "10", "liveIndicator", true));
+        states.put("sensor.condition", snapshot("available", "11", map()));
+        states.put("sensor.completion", snapshot("available", "73", map()));
+        states.put("sensor.progress", snapshot("available", "65", map("icon", "mdi:washing-machine")));
+        NotificationModel.Item explicit = config(Collections.singletonList(row)).entries.get(0).evaluate(states, Locale.US);
+        check(explicit.progress == 73 && explicit.liveIndicator && explicit.icon.equals("mdi:washing-machine")
+            && explicit.statusText().equals("sensor.progress"),
+            "label-only preserves independent progress, icon, live cue and raw numeric predicate");
+        states.put("sensor.condition", snapshot("available", "9", map()));
+        check(config(Collections.singletonList(row)).entries.get(0).evaluate(states, Locale.US) == null,
+            "promoted label cannot replace numeric condition input");
+        states.put("sensor.condition", snapshot("available", "running", map()));
+        states.put("sensor.value", snapshot("disconnected", null, map()));
+        check(raw.entries.get(0).evaluate(states, Locale.US) == null
+            && raw.entries.get(0).problem(states).contains("disconnected"),
+            "label-only does not bypass value availability or hide source errors");
+        row.put("showState", "false");
+        rejects(() -> config(Collections.singletonList(row)), "Show state requires a real boolean");
+        Map<String, Object> empty = DashboardCard.data(null, "Sources unavailable", true);
+        check(Boolean.TRUE.equals(empty.get("showState")) && empty.get("value").equals("Sources unavailable"),
+            "empty and error cards retain their heading and explicit message");
     }
 
     static Map<String, Object> row(String entity) {

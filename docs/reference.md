@@ -35,9 +35,10 @@ reports it. Preview does not wake the display or start a screensaver.
 
 ## Native-dashboard card
 
-Automatic card support requires **KS 2026.12.8+**, which introduced the public
-card-visibility API. Release **0.1.9** remains the manual-switch option for
-KS 2026.12.3 through 2026.12.7; **0.1.8** is overlay-only for KS 2026.10.42 through
+The current package requires **KS 2026.12.18+** for its notification settings.
+Automatic cards use the public card-visibility API introduced in KS 2026.12.8.
+Release **0.1.9** remains the manual-switch option for
+KS 2026.12.3 through 2026.12.17; **0.1.8** is overlay-only for KS 2026.10.42 through
 2026.12.2. Existing overlay settings keep their saved keys/defaults when upgrading.
 The old saved `cardEnabled` choice is ignored: adding/showing a card now activates
 it automatically; removing/hiding all cards stops their independent feed.
@@ -100,6 +101,44 @@ The temporary plugin/view were removed; saved dashboard content and revision,
 production packages/settings and original visible view were verified unchanged.
 The earlier detailed physical acceptance below applies separately to 0.1.9 on
 KS 2026.12.7.
+
+### Label-only notifications (0.1.10)
+
+Each notification has **Show state**, on by default, including for previously
+saved rows. Turn it off to promote the entity's friendly name or custom
+**Notification label** into the larger, semibold status role, with no duplicate
+small heading. Native and Glass overlays and normal, one-row and narrow cards
+use the same label-only content. Hidden state text is not announced by the overlay.
+The source state still controls eligibility, availability checks and automatic
+progress; optional progress, icon and live-indicator settings are unchanged.
+**Show percentage text** keeps its existing saved behavior when state is shown.
+
+This adds a seventeenth row field without moving or changing any existing key.
+Upstream [jxlarrea/kiosk-satellite#1925](https://github.com/jxlarrea/kiosk-satellite/issues/1925)
+raised the limit to 32 in
+[`e921c441`](https://github.com/jxlarrea/kiosk-satellite/commit/e921c441ef716cd89ad36cdcf01ee196addf267f).
+KS **2026.12.17 and earlier** still reject more than 16 fields. The first
+supporting release is
+[2026.12.18](https://github.com/jxlarrea/kiosk-satellite/releases/tag/2026.12.18);
+its tagged source
+[`10ab3d8d`](https://github.com/jxlarrea/kiosk-satellite/commit/10ab3d8d0c73a02c772eea4accb79265c972ad8b)
+contains the 32-field limit, establishing this plugin's minimum.
+
+An isolated exact-source fixture on a physical KS 2026.12.18 display verified
+manifest installation, old-row default normalization, Native/Glass label-only
+rendering, normal/one-row/narrow cards, progress, raw visibility predicates,
+source errors/recovery, rotation, card-only source release and screensaver scope.
+Only fictional entity data was supplied. The user opened the native notification
+editor, switched **Show state** off and saved; a fresh host read verified the
+saved false value. The shipped Remote Admin row editor also opened successfully
+with all 17 fields. The native accessibility tree was not inspected because the
+paired debugging connection became unavailable; local accessibility-content and
+render-contract regressions passed.
+
+The temporary plugin and saved test view were removed. All production package
+hashes/settings/loaded states, global settings, dashboard contents and revision,
+profiles, original shown view and screen/screensaver state matched the fresh
+pre-test baseline. This was acceptance testing, not a production plugin rollout.
 
 ## Find the right setting
 
@@ -169,8 +208,8 @@ It waits for confirmed startup screen/screensaver state and appearance before
 showing over an active screensaver. Advertised API failures are reported in plugin
 status, not treated as normal day mode. Older supported hosts keep their existing
 behavior without unsupported appearance reads, subscriptions, or repeated warnings.
-Automatic card visibility raises the package minimum to KS 2026.12.8 independently
-of this appearance fallback.
+Automatic card visibility needs the KS 2026.12.8 APIs independently of this
+appearance fallback; the current package's settings require KS 2026.12.18.
 See the [official API contract](https://github.com/jxlarrea/kiosk-satellite-plugins/blob/main/docs/ks-api.md#clock-night-mode).
 
 ## Behavior
