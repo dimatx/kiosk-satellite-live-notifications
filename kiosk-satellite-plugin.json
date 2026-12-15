@@ -3,12 +3,12 @@
   "apiVersion": 1,
   "id": "ks-live-notifications",
   "name": "Live notifications",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "icon": "icon.png",
   "minAppVersion": "2026.12.18",
   "minAndroidSdk": 26,
   "entryClass": "com.shymoose.livenotifications.LiveNotificationsPlugin",
-  "description": "Live Home Assistant updates, one at a time, in a notification bar or dashboard card.",
+  "description": "Rotating entity updates on dashboards and screensavers.",
   "author": "dimatx",
   "license": "Apache-2.0",
   "capabilities": ["overlay", "host.read", "dashboard.card"],
@@ -17,7 +17,7 @@
       {
         "key": "live-notification",
         "name": "Live notifications",
-        "description": "Live updates, one at a time.",
+        "description": "Rotating live entity updates.",
         "icon": "mdi:bell-outline",
         "group": "information",
         "template": "cards/live-notification.json",
@@ -29,7 +29,7 @@
     {
       "key": "enabled", "title": "Show overlay", "type": "boolean",
       "default": true, "group": "Overlay",
-      "description": "Dashboard cards work even when the overlay is off."
+      "description": "Dashboard cards still work when off."
     },
     {
       "key": "displayScope", "title": "Show on", "type": "select", "default": "Always",
@@ -38,7 +38,7 @@
     {
       "key": "style", "title": "Style", "type": "select", "default": "Native",
       "options": ["Native", "Glass"], "group": "Overlay",
-      "description": "Native follows the KS theme; Glass uses a dark translucent background."
+      "description": "Native follows the KS theme; Glass is dark and translucent."
     },
     {
       "key": "textScale", "title": "Text and icon size", "type": "number", "default": 100,
@@ -47,59 +47,59 @@
     {
       "key": "entries", "title": "Notifications", "type": "list", "default": [],
       "group": "Notifications", "addTitle": "Add notification", "maxItems": 32, "duplicate": true,
-      "description": "Notifications rotate in this order; enabled notifications can use up to 16 different Home Assistant entities.",
+      "description": "Shown in this order. Up to 16 different entities across enabled rows.",
       "row": {"title": "entity", "subtitle": "label"},
       "fields": [
         {"key": "enabled", "title": "Enabled", "type": "boolean", "default": true},
         {"key": "entity", "title": "Primary entity", "type": "entity", "required": true,
-         "description": "Provides the name, icon, status and visibility condition unless you choose other sources."},
+         "description": "Supplies name, icon, status and visibility unless you pick other sources."},
         {"key": "label", "title": "Notification label", "type": "string",
-         "description": "Leave blank to use the entity's name."},
+         "description": "Blank uses the entity name."},
         {"key": "showState", "title": "Show state", "type": "boolean", "default": true,
-         "description": "Turn off to show just the name or label in larger text."},
+         "description": "Off shows only the name or label, in larger text."},
         {"key": "advanced", "title": "Use different sources", "type": "boolean", "default": false,
-         "description": "Choose other entities for the status, icon or visibility condition."},
+         "description": "Use other entities for status, icon or visibility."},
         {"key": "valueEntity", "title": "Status source", "type": "entity",
          "visibleWhen": {"key": "advanced", "equals": true},
-         "description": "Leave blank to use the primary entity."},
+         "description": "Blank uses the primary entity."},
         {"key": "valueAttribute", "title": "Status attribute", "type": "string",
          "visibleWhen": {"key": "advanced", "equals": true},
-         "description": "Enter an attribute name, such as remaining, or leave blank to show the entity's state."},
+         "description": "Enter an attribute, such as remaining. Leave blank to show the state."},
         {"key": "iconEntity", "title": "Icon source", "type": "entity",
          "visibleWhen": {"key": "advanced", "equals": true},
-         "description": "Leave blank to use the primary entity's icon."},
+         "description": "Blank uses the primary entity's icon."},
         {"key": "conditionEntity", "title": "Visibility source", "type": "entity",
          "visibleWhen": {"key": "advanced", "equals": true},
-         "description": "Used by Show when; leave blank to check the primary entity."},
+         "description": "Used by Show when. Blank checks the primary entity."},
         {"key": "conditionAttribute", "title": "Visibility attribute", "type": "string",
          "visibleWhen": {"key": "advanced", "equals": true},
-         "description": "Enter an attribute name, such as ready, or leave blank to check the entity's state."},
+         "description": "Enter an attribute, such as ready. Leave blank to check the state."},
         {"key": "rule", "title": "Show when", "type": "select", "default": "Available",
          "options": ["Available", "Equals", "Does not equal", "Greater than", "At least", "Less than", "At most"],
          "description": "Unknown or unavailable data never matches."},
         {"key": "operand", "title": "Compare with", "type": "string", "required": true,
          "visibleWhen": {"key": "rule", "notEquals": "Available"},
-         "description": "Enter an exact state, such as on, or a number; state comparisons are case-sensitive."},
+         "description": "Exact state, such as on, or a number. States are case-sensitive."},
         {"key": "progressMode", "title": "Progress bar", "type": "select", "default": "Automatic",
          "options": ["Automatic", "Off", "On"],
-         "description": "Automatic uses the status percentage; On lets you choose a progress source."},
+         "description": "Automatic uses a percentage in the status; On lets you choose a progress source."},
         {"key": "progressEntity", "title": "Progress source", "type": "entity",
          "visibleWhen": {"key": "progressMode", "equals": "On"},
-         "description": "Use a value from 0 to 100, or leave blank to use the status source."},
+         "description": "Value from 0 to 100. Blank uses the status source."},
         {"key": "progressAttribute", "title": "Progress attribute", "type": "string",
          "visibleWhen": {"key": "progressMode", "equals": "On"},
-         "description": "Enter an attribute name or leave blank for the entity's state; with neither progress field set, uses the status value."},
+         "description": "Enter an attribute. Leave blank to use the state; with both blank, uses the status value."},
         {"key": "showPercentage", "title": "Show percentage text", "type": "boolean", "default": true,
          "visibleWhen": {"key": "progressMode", "notEquals": "Off"},
-         "description": "Turn off to hide percentage text when the progress bar shows the same value."},
+         "description": "Off hides percentage text the bar already shows."},
         {"key": "liveIndicator", "title": "Live indicator", "type": "boolean", "default": false,
-         "description": "Show a small light while this notification's data is available."}
+         "description": "Small light while this notification's data is live."}
       ]
     },
     {
       "key": "screensaverStyle", "title": "Notification style", "type": "select", "default": "Default",
       "options": ["Default", "Native", "Glass"], "group": "Screensaver",
-      "description": "Default uses the overlay's Style setting, not the screensaver's style."
+      "description": "Default follows Overlay > Style."
     },
     {
       "key": "dwell", "title": "Time per notification", "type": "number", "default": 10,
@@ -109,13 +109,13 @@
     {
       "key": "motion", "title": "Motion", "type": "select", "default": "Roller",
       "options": ["Roller", "None"], "group": "Rotation",
-      "description": "Roller gently rolls between notifications; None stops the roll and live indicator pulse."
+      "description": "Roller rolls between notifications. None turns off the roll and live indicator pulse."
     },
     {
       "key": "anchor", "title": "Position", "type": "select", "default": "Bottom",
       "options": ["Top left", "Top", "Top right", "Left", "Center", "Right", "Bottom left", "Bottom", "Bottom right"],
       "group": "Placement",
-      "description": "Position manually with preview to avoid covering clocks or widgets."
+      "description": "Set manually; use preview to avoid clocks and widgets."
     },
     {
       "key": "offsetX", "title": "Horizontal offset", "type": "number", "default": 0,
@@ -132,7 +132,7 @@
     {
       "key": "widthMode", "title": "Width", "type": "select", "default": "Adaptive",
       "options": ["Adaptive", "Custom"], "group": "Placement",
-      "description": "Adaptive fits the screen; Custom lets you choose a width."
+      "description": "Adaptive fits the screen; Custom sets a width."
     },
     {
       "key": "width", "title": "Custom width", "type": "number", "default": 320,
@@ -143,7 +143,7 @@
     {
       "key": "preview", "title": "Preview notifications", "type": "boolean",
       "default": false, "group": "Placement",
-      "description": "Show sample notifications for up to two minutes; requires Show overlay."
+      "description": "Sample notifications for up to two minutes. Needs Show overlay."
     }
   ],
   "commands": []
