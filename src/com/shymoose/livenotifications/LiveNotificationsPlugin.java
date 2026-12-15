@@ -51,7 +51,9 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
     private boolean foreground = true, overlayOnTop;
     private boolean cardActive;
     private boolean cardStateSupported, cardStateKnown;
-    private int cardsShown, cardRevision;
+    private int cardsWanted, cardRevision;
+    /** Whether the card's sources run: while a card is wanted, and for RELEASE_MS after the last goes. */
+    private boolean cardHeld;
     private Map<String, Object> lastCardData, pendingCardData;
     private long cardPublishedAt;
     private boolean hostApiReady, appearanceSupported, appearanceReady;
@@ -93,7 +95,8 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         liveSelected = null;
         cardActive = false;
         cardStateSupported = cardStateKnown = false;
-        cardsShown = cardRevision = 0;
+        cardsWanted = cardRevision = 0;
+        cardHeld = false;
         lastCardData = pendingCardData = null;
         cardPublishedAt = clock.now() - DashboardCard.PUBLISH_MS;
         sourceError = null;
@@ -196,7 +199,7 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
                 if (!running || currentSession != session || runtimeError != null || revision != cardRevision) return;
                 try {
                     if (!ok) throw new IllegalStateException("Cannot read dashboard card state: " + error);
-                    cardsShown = DashboardCard.shown(data);
+                    cardsWanted(DashboardCard.wanted(data));
                     cardStateKnown = true;
                     refresh();
                 } catch (RuntimeException | LinkageError failure) {
@@ -307,7 +310,7 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
                 case "ks.dashboard.cards":
                     if (!cardStateSupported) return;
                     cardRevision++;
-                    cardsShown = DashboardCard.shown(payload);
+                    cardsWanted(DashboardCard.wanted(payload));
                     cardStateKnown = true;
                     break;
                 case "settings.page":
@@ -343,6 +346,25 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
             } catch (RuntimeException | LinkageError error) {
                 fault("Cannot end notification preview", error);
             }
+        }
+    };
+
+    private void cardsWanted(int wanted) {
+        cardsWanted = wanted;
+        if (wanted > 0) {
+            main.removeCallbacks(releaseCards);
+            cardHeld = true;
+        } else if (cardHeld) {
+            main.removeCallbacks(releaseCards);
+            main.postDelayed(releaseCards, DashboardCard.RELEASE_MS);
+        }
+    }
+
+    private final Runnable releaseCards = () -> {
+        synchronized (this) {
+            if (!running || cardsWanted > 0) return;
+            cardHeld = false;
+            refreshSafely();
         }
     };
 
@@ -391,8 +413,7 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
             && !effectiveAppearance().widgetsHidden
             && !effectiveAppearance().fullScreenNowPlaying()
             && config.enabled && (preview || (config.allows(screensaver) && !config.entries.isEmpty()));
-        cardActive = runtimeError == null && config != null && screenKnown && screenOn
-            && cardStateKnown && cardsShown > 0;
+        cardActive = runtimeError == null && config != null && cardStateKnown && cardHeld;
         boolean watch = cardActive || (active && !preview);
         syncSources(watch ? config.sources : Collections.emptySet());
         List<NotificationModel.Item> items = watch
@@ -437,7 +458,7 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
 
     private void updateCard() {
         if (runtimeError != null) return;
-        if (!cardStateKnown || cardsShown == 0 || !screenKnown || !screenOn) {
+        if (!cardStateKnown || !cardHeld) {
             main.removeCallbacks(publishCard);
             pendingCardData = null;
             if (lastCardData != null) {
@@ -576,7 +597,7 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
             message = "Add a notification, or enable the sample-data preview to check placement.";
         } else if (!config.enabled) {
             message = !cardStateKnown ? "Waiting for Kiosk Satellite's dashboard card visibility."
-                : "Live overlay is off. Card sources pause while no Live notifications card is shown.";
+                : "Live overlay is off. Card sources pause a minute after no dashboard holds a Live notifications card.";
         } else if (!screenOn || !foreground) {
             message = "Waiting for the screen and Kiosk Satellite to be visible. Live sources are paused.";
         } else if (!hostApiReady || (screensaver && appearanceSupported && !appearanceReady)) {
@@ -630,7 +651,7 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         snapshots.clear();
         shown = false;
         chip = null;
-        if (lastCardData != null || (cardStateKnown && cardsShown > 0)) {
+        if (lastCardData != null || (cardStateKnown && cardHeld)) {
             try {
                 host.removeCardData(DashboardCard.KEY);
                 lastCardData = null;
@@ -657,7 +678,9 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         lastCardData = pendingCardData = null;
         cardActive = false;
         cardStateKnown = cardStateSupported = false;
-        cardsShown = 0;
+        cardsWanted = 0;
+        cardHeld = false;
+        main.removeCallbacks(releaseCards);
         liveSelected = null;
         NotificationChip previous = chip;
         ActivityVisibility previousVisibility = activityVisibility;

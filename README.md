@@ -79,8 +79,9 @@ colors. When both surfaces are live they show the same selected notification;
 sample preview never reaches the card. Multiple cards mirror the same feed.
 With no matches the card keeps its grid space and shows a quiet empty state.
 
-Cards work automatically: their sources pause when none is on screen and refresh
-when a card returns. A live overlay can still use the same sources independently.
+Cards work automatically: their sources run while a card is on any of the kiosk's
+dashboards, also under the screensaver, so a card is current the moment the kiosk
+wakes, and pause a minute after the last card is removed. A live overlay can still use the same sources independently.
 There is no separate card-enable setting.
 See the [card reference](docs/reference.md#native-dashboard-card)
 for lifecycle and compatibility details.

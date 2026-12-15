@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.11
+
+- Dashboard cards keep their Home Assistant sources while a card is placed on any
+  of the kiosk's dashboards, not only while one is on screen, as the plugin SDK
+  now advises: a card under the screensaver or with the screen off is current the
+  moment the kiosk wakes instead of showing nothing until its sources return.
+  Sources stop a minute after the last card is removed.
+
 ## 0.1.10
 
 - Add per-notification **Show state**, on by default. Turning it off shows the

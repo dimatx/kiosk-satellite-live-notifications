@@ -76,20 +76,23 @@ limit. Plugin stop relies on KS's session-owned card-data cleanup.
 
 The plugin discovers both `getCardState` and `dashboard.cards` using `host.read`,
 subscribes before its initial read, and ignores snapshots superseded by an event
-or a stopped session. Only the `live-notification` key's **shown** count starts
-card work; placement alone does not. KS excludes off-page views, closed popups,
-screensaver-covered cards and backgrounded instances from shown counts.
-When no card is shown (or the logical screen is off), pending publication is
-canceled and old card data is removed. Card-only HA subscriptions and rotation
-stop; returning cards acquire fresh data. A live overlay keeps its shared
-subscriptions/rotation, and its suppression or sample preview cannot block a
-visible card. There is no polling and no hidden always-on compatibility fallback.
+or a stopped session. Card work runs while the `live-notification` key's
+**placed** count is above zero, or its **shown** count is (an unsaved card in the
+dashboard editor), whatever the screen or screensaver does. As the SDK advises
+for Home Assistant subscriptions since 0.1.11, a card under the screensaver keeps
+its sources and is current the moment the kiosk wakes. One minute after the last
+card leaves every dashboard, pending publication is canceled, old card data is
+removed and card-only HA subscriptions and rotation stop. A live overlay keeps its
+shared subscriptions/rotation, and its suppression or sample preview cannot block
+a card. There is no polling and no hidden always-on compatibility fallback.
 Malformed visibility data or missing required APIs produce explicit plugin errors.
 Keep the plugin enabled for either surface. See the
-[official visibility contract](https://github.com/jxlarrea/kiosk-satellite-plugins/blob/7f527ea6a14606a33b8ff2c20407d443dbc06788/docs/dashboard-cards.md#know-when-the-cards-show).
+[official visibility contract](https://github.com/jxlarrea/kiosk-satellite-plugins/blob/41ae5727cef12998cb158b8777032fa8b023c9aa/docs/dashboard-cards.md#know-when-the-cards-show).
 
-The automatic lifecycle is covered by deterministic controller regressions and
-26 recorded physical observations on His office with **KS 2026.12.8**. An isolated
+The 0.1.10 shown-based lifecycle was covered by deterministic controller
+regressions and 26 recorded physical observations on His office with
+**KS 2026.12.8**; 0.1.11's placed-based lifecycle by updated controller
+regressions and a His office check on **KS 2026.12.18**. An isolated
 test plugin used byte-identical production sources, fictional HA inputs and the
 real native renderer, `getCardState` and `dashboard.cards` events. Startup/off-page,
 one/two/last instances, fresh recovery, overlay/preview independence, two real

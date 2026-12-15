@@ -9,25 +9,32 @@ final class DashboardCard {
     static final String KEY = "notification";
     static final String CARD_KEY = "live-notification";
     static final long PUBLISH_MS = 200;
+    /**
+     * How long the card's sources stay after the last card is gone. Home Assistant subscriptions
+     * follow placed cards, not shown ones: a card under the screensaver keeps its sources, so it is
+     * current when the kiosk wakes.
+     */
+    static final long RELEASE_MS = 60_000;
 
-    static int shown(Object data) {
+    /** How many of this plugin's cards want live data: placed on a dashboard, or shown (an unsaved card in the editor). */
+    static int wanted(Object data) {
         if (!(data instanceof Map)) throw new IllegalArgumentException("Expected a dashboard card state map");
         Map<?, ?> state = (Map<?, ?>) data;
         count(state, "placed");
         count(state, "shown");
         if (!(state.get("cards") instanceof Map)) throw new IllegalArgumentException("Expected dashboard card counts");
         Map<?, ?> cards = (Map<?, ?>) state.get("cards");
-        int shown = 0;
+        int wanted = 0;
         for (Map.Entry<?, ?> entry : cards.entrySet()) {
             if (!(entry.getKey() instanceof String) || !(entry.getValue() instanceof Map)) {
                 throw new IllegalArgumentException("Invalid dashboard card key or counts");
             }
             Map<?, ?> counts = (Map<?, ?>) entry.getValue();
-            count(counts, "placed");
+            int placed = count(counts, "placed");
             int visible = count(counts, "shown");
-            if (CARD_KEY.equals(entry.getKey())) shown = visible;
+            if (CARD_KEY.equals(entry.getKey())) wanted = Math.max(placed, visible);
         }
-        return shown;
+        return wanted;
     }
 
     private static int count(Map<?, ?> data, String key) {

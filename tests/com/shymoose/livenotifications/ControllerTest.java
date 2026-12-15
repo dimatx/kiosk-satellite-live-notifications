@@ -680,24 +680,23 @@ public final class ControllerTest {
         f.plugin.visibilityChanged(false);
         check(f.host.entities().size() == 1, "overlay suppression cannot stop visible card feed");
         f.plugin.onEvent("ks.screen.state", map("on", false));
-        check(f.host.entities().isEmpty(), "card-only screen off releases sources and forgets live snapshots");
-        f.scheduler.advance(DashboardCard.PUBLISH_MS);
-        check(f.host.cardData == null && f.scheduler.pending() == 0,
-            "screen off removes stale card data and leaves no timers");
-        f.entity("sensor.a", "available", "stale");
+        check(f.host.entities().size() == 1, "a placed card keeps its sources while the screen is off");
+        f.entity("sensor.a", "available", "while off");
         f.plugin.onEvent("ks.screen.state", map("on", true));
         f.scheduler.advance(DashboardCard.PUBLISH_MS);
-        check(Boolean.FALSE.equals(f.host.cardData.get("active")) && f.host.entities().size() == 1,
-            "card resume cannot present stale pre-sleep or unsubscribed data");
-        f.entity("sensor.a", "available", "fresh");
-        f.scheduler.advance(DashboardCard.PUBLISH_MS);
-        check(f.host.cardData.get("value").equals("fresh"), "card-only resumes on fresh input");
+        check(f.host.cardData.get("value").equals("while off"), "the card is current the moment the screen wakes");
+        // Under the screensaver the card is placed but not shown: its sources stay, as the SDK advises.
         f.cards(1, 0);
+        f.entity("sensor.a", "available", "under saver");
         f.scheduler.advance(DashboardCard.PUBLISH_MS);
-        check(f.host.entities().isEmpty() && f.scheduler.pending() == 0 && f.host.shows == 0,
-            "both surfaces off releases all live work without hidden overlay");
-        check(f.host.cardData == null, "hidden card cannot keep stale session data");
+        check(f.host.entities().size() == 1 && f.host.cardData.get("value").equals("under saver") && f.host.shows == 0,
+            "a placed card hidden by the screensaver stays live without the overlay");
         f.cards(0, 0);
+        f.scheduler.advance(DashboardCard.RELEASE_MS - 1);
+        check(f.host.entities().size() == 1, "sources stay for a grace period after the last card goes");
+        f.scheduler.advance(1);
+        check(f.host.entities().isEmpty() && f.host.cardData == null && f.scheduler.pending() == 0,
+            "no card for a minute releases sources, card data and timers");
         f.cards(0, 1);
         f.scheduler.advance(DashboardCard.PUBLISH_MS);
         check(f.host.entities().size() == 1 && Boolean.FALSE.equals(f.host.cardData.get("active")),
@@ -850,11 +849,12 @@ public final class ControllerTest {
         f.entity("sensor.a", "available", "running");
         f.settings.put("preview", false);
         f.plugin.configure(f.settings);
-        f.cards(1, 0);
+        f.cards(0, 0);
         check(f.host.entities().size() == 1 && selected(f.plugin).value.equals("running"),
-            "turning card off does not unsubscribe or suppress a live overlay");
-        f.scheduler.advance(DashboardCard.PUBLISH_MS);
-        check(f.host.cardData == null, "hiding card removes data while live overlay continues");
+            "removing the card does not unsubscribe or suppress a live overlay");
+        f.scheduler.advance(DashboardCard.RELEASE_MS);
+        check(f.host.cardData == null && f.host.entities().size() == 1,
+            "a removed card's data goes after the grace period while the live overlay continues");
         f.plugin.stop();
     }
 
@@ -886,9 +886,13 @@ public final class ControllerTest {
             "multiple shown instances share one feed and nonzero count change does not republish");
         plugin.onEvent("ks.ha.entity.sensor.a", map("status", "available", "state", "queued", "attributes", map()));
         plugin.onEvent("ks.dashboard.cards", cardState(2, 0));
-        scheduler.advance(1000);
-        check(host.entities().isEmpty() && host.cardData == null && scheduler.pending() == 0
-            && host.cardPublishes == published, "off-page/background/saver zero event cancels queued publication and producers");
+        scheduler.advance(DashboardCard.PUBLISH_MS);
+        check(host.entities().size() == 1 && host.cardPublishes == published + 1,
+            "placed cards hidden by the screensaver keep their feed");
+        plugin.onEvent("ks.dashboard.cards", cardState(0, 0));
+        scheduler.advance(DashboardCard.RELEASE_MS);
+        check(host.entities().isEmpty() && host.cardData == null && scheduler.pending() == 0,
+            "no placed card releases producers after the grace period");
         plugin.onEvent("ks.dashboard.cards", map("placed", 1, "shown", 1, "cards",
             map("other-card", map("placed", 1, "shown", 1))));
         check(host.entities().isEmpty() && host.cardData == null,
@@ -916,10 +920,12 @@ public final class ControllerTest {
         for (int i = 0; i < 50; i++) {
             rapid.cards(1, 1);
             rapid.entity("sensor.a", "available", "value " + i);
-            rapid.cards(1, 0);
+            rapid.cards(0, 0);
         }
-        check(rapid.host.cardPublishes <= 1 && rapid.host.entities().isEmpty() && rapid.scheduler.pending() == 0,
-            "rapid hide/show cannot bypass publication budget or leak queued work");
+        check(rapid.host.cardPublishes <= 1 && rapid.host.entities().size() == 1,
+            "rapid add/remove cannot bypass the publication budget or drop sources inside the grace period");
+        rapid.scheduler.advance(DashboardCard.RELEASE_MS);
+        check(rapid.host.entities().isEmpty() && rapid.scheduler.pending() == 0, "rapid add/remove leaks no queued work");
         rapid.plugin.stop();
     }
 
@@ -993,8 +999,8 @@ public final class ControllerTest {
         check(f.host.cardData.get("value").equals("one"), "newly visible card immediately uses continuously live overlay data");
         f.scheduler.advance(4000);
         f.cards(2, 0);
-        check(f.host.entities().size() == 2 && selected(f.plugin).value.equals("one") && f.host.cardData == null,
-            "last hidden card leaves overlay feed and selection untouched");
+        check(f.host.entities().size() == 2 && selected(f.plugin).value.equals("one") && f.host.cardData != null,
+            "last hidden but placed card keeps its data, and the overlay feed and selection are untouched");
         f.scheduler.advance(6000);
         check(selected(f.plugin).value.equals("two"), "hiding cards does not restart shared overlay dwell");
         f.cards(2, 2);
@@ -1004,9 +1010,10 @@ public final class ControllerTest {
         f.plugin.configure(f.settings);
         check(selected(f.plugin) == null && f.host.entities().size() == 2,
             "overlay scope suppression cannot gate a host-reported shown card");
-        f.cards(2, 0);
+        f.cards(0, 0);
+        f.scheduler.advance(DashboardCard.RELEASE_MS);
         check(f.host.entities().isEmpty() && f.scheduler.pending() == 0,
-            "no shown card and out-of-scope overlay release all producers and dwell");
+            "no placed card and out-of-scope overlay release all producers and dwell");
         f.settings.put("displayScope", "Always");
         f.settings.put("preview", true);
         f.plugin.configure(f.settings);
@@ -1017,9 +1024,10 @@ public final class ControllerTest {
         f.scheduler.advance(DashboardCard.PUBLISH_MS);
         check(f.host.cardData.get("value").equals("fresh") && selected(f.plugin).label.startsWith("Preview - "),
             "card reacquires real values independently of sample preview");
-        f.cards(2, 0);
+        f.cards(0, 0);
+        f.scheduler.advance(DashboardCard.RELEASE_MS);
         check(f.host.entities().isEmpty() && selected(f.plugin).label.startsWith("Preview - "),
-            "hiding last card releases only live work and leaves preview running");
+            "removing the last card releases only live work and leaves preview running");
         f.plugin.stop();
     }
 
@@ -1045,11 +1053,12 @@ public final class ControllerTest {
         f.scheduler.advance(5800);
         check(selected(f.plugin).id == 1 && f.host.cardData.get("value").equals("Arrival"),
             "label-only rows retain configured-order ten-second rotation");
-        f.cards(2, 0);
+        f.cards(0, 0);
         check(f.host.entities().size() == 2 && selected(f.plugin).statusText().equals("Arrival"),
-            "hiding label-only card leaves live overlay untouched");
+            "removing label-only card leaves live overlay untouched");
         f.settings.put("enabled", false);
         f.plugin.configure(f.settings);
+        f.scheduler.advance(DashboardCard.RELEASE_MS);
         check(f.host.entities().isEmpty() && f.scheduler.pending() == 0,
             "label-only presentation cannot bypass automatic producer release");
         f.cards(2, 1);
