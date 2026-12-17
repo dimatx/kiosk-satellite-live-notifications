@@ -3,11 +3,20 @@
 # Live notifications for Kiosk Satellite
 
 <p align="center">
-  <img src="docs/screenshots/native-context.png" alt="Native notification above the Kiosk Satellite clock" width="360">
+  <img src="docs/screenshots/native-context.png" alt="Native notification above the clock" width="360">
   <img src="docs/screenshots/glass-context.png" alt="Glass notification over a photo screensaver" width="360">
 </p>
 
-Rotating entity updates on dashboards and screensavers: laundry time left, vacuum progress, vehicle arrival, one notification at a time. Also available as a native-dashboard card. **Requires [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) 2026.12.18 or newer** (Android 8.0+).
+**Know what matters without opening a dashboard.**
+
+Laundry time left, vacuum progress, a vehicle arriving: your kiosk shows one live update at a time, on dashboards and screensavers. Add the same list as a native-dashboard card. **Requires [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) 2026.12.18 or newer** (Android 8.0+).
+
+## Highlights
+
+- **Show only what's relevant.** Rules check state or numbers, and unknown or unavailable data never appears.
+- **Stay in the flow.** Notifications rotate in your order, 3–120 s each; a single one stays still.
+- **Match your screen.** Native follows the KS theme; Glass is dark and translucent.
+- **Track progress at a glance.** A progress bar reads a displayed percentage or a 0–100 source.
 
 ## Install
 
@@ -48,11 +57,16 @@ Up to 32 rows, using up to 16 unique entities. See the [reference](docs/referenc
 
 ## Layout
 
-Placement is manual: nine anchors, offsets, and adaptive or custom width. There is no automatic clock or widget avoidance, so use preview to leave room.
+| Control | Options |
+| --- | --- |
+| Position | Nine anchors, plus horizontal and vertical offsets |
+| Width | Adaptive or custom |
+
+Placement is manual, with no automatic clock or widget avoidance. Use preview to leave room.
 
 ## Privacy
 
-Reads only the entities you choose, through Kiosk Satellite's Home Assistant connection. It never sees your token, calls services or sends data elsewhere. Permissions: `overlay`, `host.read`, `dashboard.card`.
+Private by design: it reads only the entities you choose, through Kiosk Satellite's Home Assistant connection, and never sees your token, calls services or sends data elsewhere. Permissions: `overlay`, `host.read`, `dashboard.card`.
 
 ## Development
 
@@ -69,8 +83,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md) and [Issues
 - [Navigation bar](https://github.com/dimatx/kiosk-satellite-navbar) — navigation for pages, menus and camera views
 - [Action bar](https://github.com/dimatx/kiosk-satellite-action-bar) — controls for lights, shades, locks and more
 - [Uptime card](https://github.com/dimatx/kiosk-satellite-uptime-card) — monitor status at a glance
-- [Leak card](https://github.com/dimatx/ks-leak-card) — leak and battery status at a glance
 - [Door card](https://github.com/dimatx/kiosk-satellite-door-card) — door and lock status at a glance
+- [Leak card](https://github.com/dimatx/ks-leak-card) — leak and battery status at a glance
+- [Vehicle card](https://github.com/dimatx/kiosk-satellite-vehicle-card) — battery, charging and controls for your car
+- [Battery card](https://github.com/dimatx/kiosk-satellite-battery-card) — low and critical batteries at a glance
 
 ## Credits
 

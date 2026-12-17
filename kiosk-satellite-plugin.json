@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "ks-live-notifications",
   "name": "Live notifications",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "icon": "icon.png",
   "minAppVersion": "2026.12.18",
   "minAndroidSdk": 26,
