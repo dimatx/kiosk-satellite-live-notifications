@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.14
+
+- Redrawn plugin icon.
+
 ## 0.1.13
 
 - Docs and copy cleanup for consistency. Settings text and docs are shorter;
