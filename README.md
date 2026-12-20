@@ -70,13 +70,10 @@ Private by design: it reads only the entities you choose, through Kiosk Satellit
 
 ## Development
 
-```powershell
-python tools\test.py
-python tools\build.py --android-platform 35 --android-build-tools 35.0.0
-python tools\verify_package.py
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md) and [Issues](https://github.com/dimatx/kiosk-satellite-live-notifications/issues).
+- **Test:** `python tools\test.py`
+- **Build:** `python tools\build.py --android-platform 35 --android-build-tools 35.0.0`, then `python tools\verify_package.py`
+- **Release:** publish a `vX.Y.Z` release and the **Release** workflow attaches the assets. Never upload them by hand.
+- **More:** [CONTRIBUTING.md](CONTRIBUTING.md), [changelog](CHANGELOG.md) and [Issues](https://github.com/dimatx/kiosk-satellite-live-notifications/issues).
 
 ## More Kiosk Satellite plugins
 
