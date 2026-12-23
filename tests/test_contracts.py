@@ -83,6 +83,9 @@ class ContractsTest(unittest.TestCase):
                     self.assertLessEqual(field["min"], field["default"])
                     self.assertLessEqual(field["default"], field["max"])
         verify(MANIFEST["settings"])
+        opacity = next(field for field in MANIFEST["settings"] if field["key"] == "opacity")
+        self.assertEqual([opacity[key] for key in ("type", "group", "min", "max", "step", "default")],
+                         ["number", "Overlay", 10, 100, 5, 100])
 
     def test_offsets_use_exact_signed_numeric_entry(self):
         settings = {field["key"]: field for field in MANIFEST["settings"]}

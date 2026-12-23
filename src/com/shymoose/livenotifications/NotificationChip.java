@@ -111,7 +111,8 @@ final class NotificationChip extends FrameLayout {
     }
 
     void show(NotificationModel.Item next, boolean motion, int scale, boolean darkSurface,
-              ScreensaverAppearance appearance) {
+              ScreensaverAppearance appearance, int opacity) {
+        setAlpha(opacity / 100f);
         lastMotion = motion;
         if (textScale != scale || this.darkSurface != darkSurface || !this.appearance.equals(appearance)) {
             textScale = scale;

@@ -91,6 +91,7 @@ Older Kiosk Satellite: [0.1.9](https://github.com/dimatx/kiosk-satellite-live-no
 | Show state | On: label and state. Off: only the name or **Notification label**, in larger text. |
 | Progress bar | **Automatic** reads a displayed percentage; **On** uses a separate 0–100 source; **Off** hides it. |
 | Live indicator | Optional light while the data is live. Off by default. |
+| Opacity | Sets the overlay opacity from 10% to 100%. The default is 100%; the native dashboard card is unchanged. |
 | Style | **Native** follows the KS theme; **Glass** is dark and translucent. |
 | Screensaver style | **Default** follows **Overlay > Style**. |
 | Motion | **Roller** or **None**. |
