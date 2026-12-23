@@ -1,7 +1,10 @@
 {
   "type": "box",
   "padding": "=config.grid_options.rows == 1 ? size.inset / 2 : size.inset",
-  "tap": {"action": "none"},
+  "tap": {
+    "action": "=data.notification.tapPath != null ? 'navigate' : 'none'",
+    "navigation_path": "=data.notification.tapPath ?? ''"
+  },
   "hold": {"action": "none"},
   "double_tap": {"action": "none"},
   "child": {

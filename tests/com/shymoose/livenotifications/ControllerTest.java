@@ -20,6 +20,7 @@ import static com.shymoose.livenotifications.CoreTest.*;
 public final class ControllerTest {
     public static void main(String[] args) throws Exception {
         lifecycleAndReuse();
+        perNotificationTapActions();
         initialReadRaces();
         previewLifetime();
         invalidConfigurationAndFailures();
@@ -88,6 +89,46 @@ public final class ControllerTest {
         check(f.host.shows == 2 && selected(f.plugin) == null, "wake waits for fresh values instead of reusing stale data");
         f.plugin.onEvent("ks.screensaver.state", map("active", false));
         check(f.host.entities().isEmpty() && f.host.hides == 2, "saver exit tears down active work");
+    }
+
+    private static void perNotificationTapActions() throws Exception {
+        Map<String, Object> action = map("type", "native_dashboard", "path", "home", "view", "laundry");
+        Fixture f = new Fixture(Arrays.asList(map("enabled", false),
+            map("entity", "sensor.a", "tapAction", action), row("sensor.b"),
+            map("entity", "sensor.c", "tapAction", action)));
+        f.host.complete("isScreenOn", true);
+        f.host.complete("isScreensaverActive", false);
+        f.plugin.onEvent("ks.dashboard.cards", cardState(1, 1));
+        f.entity("sensor.a", "available", "a");
+        f.entity("sensor.b", "available", "b");
+        f.entity("sensor.c", "available", "c");
+        f.scheduler.advance(DashboardCard.PUBLISH_MS);
+        String path = (String) f.host.cardData.get("tapPath");
+        check(path.startsWith("ks://plugin/ks-live-notifications/tapNotification/"), "card publishes a plugin link");
+        Map<String, Object> click = map("args", Collections.singletonList(path.substring(path.lastIndexOf('/') + 1)));
+        NotificationModel.Item a = selected(f.plugin);
+        f.plugin.execute("tapNotification", Collections.emptyMap());
+        check(f.host.actions.isEmpty(), "bare command cannot trigger an action");
+        f.plugin.execute("tapNotification", click);
+        f.plugin.tapOverlay(a);
+        check(f.host.actions.equals(Arrays.asList("entries.1.tapAction", "entries.1.tapAction")),
+            "both surfaces run the saved action at its original row index");
+        f.scheduler.advance(10_000);
+        f.plugin.execute("tapNotification", click);
+        f.plugin.tapOverlay(a);
+        f.plugin.tapOverlay(selected(f.plugin));
+        check(f.host.actions.size() == 2 && !f.host.cardData.containsKey("tapPath"),
+            "stale card/overlay clicks and unconfigured rows do nothing");
+        f.scheduler.advance(10_000);
+        f.plugin.tapOverlay(selected(f.plugin));
+        check(f.host.actions.get(2).equals("entries.3.tapAction"), "another row runs its own action");
+        f.scheduler.advance(10_000);
+        f.plugin.execute("tapNotification", click);
+        check(f.host.actions.size() == 3, "old token stays invalid after rotation returns to the same row");
+        f.settings.put("preview", true);
+        f.plugin.configure(f.settings);
+        f.plugin.tapOverlay(selected(f.plugin));
+        check(f.host.actions.size() == 3, "preview never runs an action");
     }
 
     private static void initialReadRaces() throws Exception {
@@ -1086,6 +1127,11 @@ public final class ControllerTest {
         int cardPublishes, cardRemoves, cardAttempts;
         boolean rejectCard;
         final List<String> logs = new ArrayList<>();
+        final List<String> actions = new ArrayList<>();
+        public void runAction(String setting, CommandCallback callback) {
+            actions.add(setting);
+            callback.onResult(true, null, null);
+        }
 
         public void executeCommand(String command, Map<String, Object> args, CommandCallback callback) {
             hostCalls++;

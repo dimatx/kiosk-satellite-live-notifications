@@ -10,12 +10,12 @@ MANIFEST = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding=
 class ContractsTest(unittest.TestCase):
     def test_least_privilege(self):
         self.assertEqual(MANIFEST["capabilities"], ["overlay", "host.read", "dashboard.card"])
-        self.assertEqual(MANIFEST["commands"], [])
+        self.assertEqual([cmd["id"] for cmd in MANIFEST["commands"]], ["tapNotification"])
         self.assertEqual(MANIFEST["apiVersion"], 1)
         self.assertEqual(MANIFEST["minAppVersion"], "2026.12.18")
         self.assertLess((ROOT / "kiosk-satellite-plugin.json").stat().st_size, 32768)
 
-    def test_native_card_has_no_duplicate_sources_or_actions(self):
+    def test_native_card_shares_sources_and_routes_configured_taps(self):
         card, = MANIFEST["dashboard"]["cards"]
         self.assertEqual(card["key"], "live-notification")
         self.assertEqual(card["group"], "information")
@@ -24,7 +24,10 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(template["type"], "box")
         self.assertEqual(template["padding"], "=config.grid_options.rows == 1 ? size.inset / 2 : size.inset")
         self.assertEqual(template["child"]["gap"], "=(config.grid_options.columns ?? 6) >= 4 ? size.gap : 0")
-        self.assertEqual(template["tap"], {"action": "none"})
+        self.assertEqual(template["tap"], {
+            "action": "=data.notification.tapPath != null ? 'navigate' : 'none'",
+            "navigation_path": "=data.notification.tapPath ?? ''",
+        })
         self.assertEqual(template["hold"], {"action": "none"})
         self.assertEqual(template["double_tap"], {"action": "none"})
         settings = {s["key"]: s for s in MANIFEST["settings"]}
@@ -83,6 +86,9 @@ class ContractsTest(unittest.TestCase):
                     self.assertLessEqual(field["min"], field["default"])
                     self.assertLessEqual(field["default"], field["max"])
         verify(MANIFEST["settings"])
+        entries = next(field for field in MANIFEST["settings"] if field["key"] == "entries")
+        action = next(field for field in entries["fields"] if field["key"] == "tapAction")
+        self.assertEqual((action["type"], action["default"]), ("action", {}))
 
     def test_offsets_use_exact_signed_numeric_entry(self):
         settings = {field["key"]: field for field in MANIFEST["settings"]}
@@ -99,9 +105,9 @@ class ContractsTest(unittest.TestCase):
     def test_no_screensaver_control_or_touch_actions(self):
         source = (ROOT / "src/com/shymoose/livenotifications/LiveNotificationsPlugin.java").read_text()
         for disallowed in ("setContentInsets(", "publishScreensaver", "startScreensaver",
-                           "stopScreensaver", "haCall(", "runAction(", "setOnClickListener"):
+                           "stopScreensaver", "haCall(", "setOnClickListener"):
             self.assertNotIn(disallowed, source)
-        self.assertIn(".onTop(onTop).touchable(false).closeOnBack(false)", source)
+        self.assertIn(".onTop(onTop).touchable(touchable).closeOnBack(false)", source)
         self.assertIn("config.allows(screensaver)", source)
         chip = (ROOT / "src/com/shymoose/livenotifications/NotificationChip.java").read_text()
         self.assertIn("theme.card()", chip)
@@ -184,7 +190,7 @@ class ContractsTest(unittest.TestCase):
             "valueEntity", "valueAttribute", "iconEntity",
             "conditionEntity", "conditionAttribute", "rule", "operand",
             "progressMode", "progressEntity", "progressAttribute", "showPercentage",
-            "liveIndicator",
+            "liveIndicator", "tapAction",
         ])
         by_key = {field["key"]: field for field in fields}
         for key, title in (
@@ -194,7 +200,7 @@ class ContractsTest(unittest.TestCase):
             ("conditionAttribute", "Visibility attribute"), ("progressEntity", "Progress source"),
         ):
             self.assertEqual(by_key[key]["title"], title)
-        allowed_types = {"boolean", "entity", "string", "select"}
+        allowed_types = {"boolean", "entity", "string", "select", "action"}
         for field in fields:
             self.assertIn(field["type"], allowed_types)
             self.assertNotIn("group", field)
