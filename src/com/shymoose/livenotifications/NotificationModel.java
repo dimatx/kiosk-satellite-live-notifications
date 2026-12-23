@@ -33,7 +33,7 @@ final class NotificationModel {
 
     static final class Config {
         final boolean enabled, motion, autoWidth;
-        final int dwellMs, offsetX, offsetY, width, textScale;
+        final int dwellMs, offsetX, offsetY, width, textScale, opacity;
         final String anchor, displayScope, style, screensaverStyle;
         final List<Entry> entries;
         final Set<String> sources;
@@ -53,6 +53,7 @@ final class NotificationModel {
             width = integer(settings, "width", 320, 220, 640);
             autoWidth = choice(settings, "widthMode", "Adaptive", new String[]{"Adaptive", "Custom"}).equals("Adaptive");
             textScale = integer(settings, "textScale", 100, 80, 180);
+            opacity = integer(settings, "opacity", 100, 10, 100);
             anchor = choice(settings, "anchor", "Bottom", ANCHORS);
             List<Entry> parsed = new ArrayList<>();
             Set<String> unique = new LinkedHashSet<>();

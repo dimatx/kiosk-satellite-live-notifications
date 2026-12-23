@@ -378,7 +378,7 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
         synchronized (this) {
             if (!running || chip == null || config == null || runtimeError != null) return;
             try {
-                chip.show(selected, config.motion, config.textScale, config.darkSurface(screensaver), effectiveAppearance());
+                chip.show(selected, config.motion, config.textScale, config.darkSurface(screensaver), effectiveAppearance(), config.opacity);
             } catch (RuntimeException | LinkageError error) {
                 fault("Cannot render the notification chip", error);
             }
@@ -550,7 +550,7 @@ public final class LiveNotificationsPlugin implements KioskPlugin {
                         activityVisibility.attach(context);
                         chip = created;
                         created.show(selected, config.motion, config.textScale, config.darkSurface(screensaver),
-                            effectiveAppearance());
+                            effectiveAppearance(), config.opacity);
                     }
                     return created;
                 }

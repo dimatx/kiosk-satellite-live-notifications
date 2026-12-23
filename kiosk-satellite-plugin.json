@@ -41,6 +41,11 @@
       "description": "Native follows the KS theme; Glass is dark and translucent."
     },
     {
+      "key": "opacity", "title": "Opacity", "type": "number", "default": 100,
+      "min": 10, "max": 100, "step": 5, "unit": "%", "group": "Overlay",
+      "description": "Opacity of the whole notification overlay. Does not affect the native dashboard card."
+    },
+    {
       "key": "textScale", "title": "Text and icon size", "type": "number", "default": 100,
       "min": 80, "max": 180, "step": 5, "unit": "%", "group": "Overlay"
     },
