@@ -112,7 +112,7 @@ final class NotificationModel {
         final String entity, label, iconEntity, valueEntity, valueAttribute;
         final String conditionEntity, conditionAttribute, rule, operand;
         final String progressMode, progressEntity, progressAttribute;
-        final boolean liveIndicator, showPercentage, showState;
+        final boolean liveIndicator, showPercentage, showState, hasTapAction;
         final BigDecimal numericOperand;
 
         Entry(int id, Map<?, ?> row) {
@@ -143,6 +143,9 @@ final class NotificationModel {
             liveIndicator = bool(row, "liveIndicator", false);
             showPercentage = bool(row, "showPercentage", true);
             showState = bool(row, "showState", true);
+            Object action = row.get("tapAction");
+            // KS owns the action and its validation; only its presence matters here.
+            hasTapAction = action instanceof Map<?, ?> && !((Map<?, ?>) action).isEmpty();
         }
 
         String problem(Map<String, Snapshot> snapshots) {
@@ -188,7 +191,7 @@ final class NotificationModel {
                     .replaceFirst("^[-:|]\\s+", "").replaceFirst("\\s*[-:|]$", "").trim();
             }
             return new Item(id, clean(title), formatted, iconName,
-                completion, liveIndicator && problem(snapshots) == null, showState);
+                completion, liveIndicator && problem(snapshots) == null, showState, this);
         }
     }
 
@@ -221,6 +224,7 @@ final class NotificationModel {
     static final class Item {
         final int id;
         final String label, value, icon;
+        final Entry entry;
         final Double progress;
         final boolean liveIndicator, showState;
 
@@ -233,6 +237,11 @@ final class NotificationModel {
         }
 
         Item(int id, String label, String value, String icon, Double progress, boolean liveIndicator, boolean showState) {
+            this(id, label, value, icon, progress, liveIndicator, showState, null);
+        }
+
+        Item(int id, String label, String value, String icon, Double progress, boolean liveIndicator, boolean showState, Entry entry) {
+            this.entry = entry;
             this.id = id;
             this.label = label;
             this.value = value;

@@ -93,7 +93,9 @@
          "visibleWhen": {"key": "progressMode", "notEquals": "Off"},
          "description": "Off hides percentage text the bar already shows."},
         {"key": "liveIndicator", "title": "Live indicator", "type": "boolean", "default": false,
-         "description": "Small light while this notification's data is live."}
+         "description": "Small light while this notification's data is live."},
+        {"key": "tapAction", "title": "Tap action", "type": "action", "default": {},
+         "description": "Runs when you tap this notification in the overlay or native dashboard card."}
       ]
     },
     {
@@ -146,5 +148,8 @@
       "description": "Sample notifications for up to two minutes. Needs Show overlay."
     }
   ],
-  "commands": []
+  "commands": [
+    {"id": "tapNotification", "title": "Run displayed notification action",
+     "description": "Used by the Live notifications dashboard card. Requires its current display token."}
+  ]
 }

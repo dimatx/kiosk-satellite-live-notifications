@@ -61,7 +61,7 @@ Also built in:
 - **Motion.** Choose **Roller** or **None**.
 - **Duplicate rows.** Open a row, choose **Duplicate**, edit, then **Save**. Not available at 32 rows.
 - **Night-aware overlay.** The overlay hides when the clock hides widgets at night or a full-screen player is shown. The card is unaffected.
-- **A card that matches.** The card shares the overlay's list, rules and timing, follows the dashboard skin and shows **No notifications right now** when nothing matches. It is read-only and needs no separate switch.
+- **A card that matches.** The card shares the overlay's list, rules and timing, follows the dashboard skin and shows **No notifications right now** when nothing matches. It needs no separate switch.
 - **Limits.** Up to 32 rows, using up to 16 unique entities.
 
 See the [reference](docs/reference.md) for every setting, source examples, limits and card details.
@@ -77,6 +77,8 @@ You need [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) **2026.1
 3. **Add a notification.** Open **Live notifications**, choose **Add notification**, and pick a **Primary entity**. Its name, icon and state fill in automatically. Choose **Show when** to control visibility.
 4. **Set the overlay.** Under **Overlay**, set **Show on** (Always, Screensaver only, Dashboard only) and **Style**.
 5. **Place it.** Under **Placement**, turn on **Preview notifications** to position the chip, then turn it off.
+
+To make a notification interactive, edit its row and choose **Tap action**. The KS action picker can navigate to a dashboard view, open an app, or run a Home Assistant action. Tapping the live overlay or native dashboard card runs the action for the notification on screen. Preview samples never run actions.
 
 For a card, add **Live notifications** from the native dashboard's card picker. For card-only use, turn **Show overlay** off and leave the plugin enabled.
 
@@ -96,7 +98,7 @@ Older Kiosk Satellite: [0.1.9](https://github.com/dimatx/kiosk-satellite-live-no
 | Motion | **Roller** or **None**. |
 | Duplicate | Open a row and choose **Duplicate**, edit, then **Save**. Not available at 32 rows. |
 
-The card shares the overlay's list, rules and timing, and is read-only. Up to 32 rows, using up to 16 unique entities. See the [reference](docs/reference.md) for every setting, source examples, limits and card details.
+The card shares the overlay's list, rules, timing and tap actions. Up to 32 rows, using up to 16 unique entities. See the [reference](docs/reference.md) for every setting, source examples, limits and card details.
 
 ## Layout
 
